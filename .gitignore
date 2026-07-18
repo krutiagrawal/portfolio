@@ -1,0 +1,16 @@
+/node_modules
+/.next
+/out
+/build
+next-env.d.ts
+npm-debug.log*
+.DS_Store
+*.tsbuildinfo
+.env*.local
+
+# Unused staging/source copies — the app only ever loads assets from /public
+/audio
+/models
+
+# Local runtime state, not project source
+/.claude
