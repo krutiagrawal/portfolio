@@ -3,11 +3,10 @@
  * names shipped in /public/audio (URL-encoded at load time).
  */
 export type AudioRole =
-  | 'rain'
   | 'room'
   | 'startup'
   | 'portalAmbience'
-  | 'portalWhoosh'
+  | 'comingSoon'
   | 'click';
 
 interface AudioDef {
@@ -22,21 +21,15 @@ interface AudioDef {
 const DIR = '/audio/';
 
 export const AUDIO: Record<AudioRole, AudioDef> = {
-  rain: {
-    file: 'dragon-studio-lo-fi-rain-sounds-444804.mp3',
-    volume: 0.32,
-    loop: true,
-    bed: true,
-  },
   room: {
     file: 'freesound_community-big-room-ambience-1-77517.mp3',
-    volume: 0.22,
+    volume: 0.4,
     loop: true,
     bed: true,
   },
   startup: {
     file: 'freesound_community-computer_einschalten_ohne_rauschen-69808.mp3',
-    volume: 0.6,
+    volume: 0.85,
     loop: false,
     bed: false,
   },
@@ -46,7 +39,7 @@ export const AUDIO: Record<AudioRole, AudioDef> = {
     loop: true,
     bed: true,
   },
-  portalWhoosh: {
+  comingSoon: {
     file: 'alexzavesa-woosh-glitch-4-463014.mp3',
     volume: 0.7,
     loop: false,

@@ -1,14 +1,41 @@
 import * as THREE from 'three';
 
-/** Code-ish tokens drawn into a horizontal atlas for the streaming glyphs. */
+/**
+ * AI/ML-themed tokens drawn into a horizontal atlas for the streaming
+ * glyphs — tensor shapes, math/ML notation, hex/binary, CLI commands, and
+ * model/ML vocabulary, matching the portfolio's subject matter instead of
+ * generic code punctuation.
+ */
 const TOKENS = [
-  '{', '}', '<', '>', '/', ';', '=', '(', ')', '[', ']', '+', '*', '#',
-  'fn', 'AI', '01', '=>', 'λ', '∑', 'const', 'if', '·', '~',
+  // Tensor shapes
+  '[768]', '[1024]', '[4096]', '(32,768)', '[1×512]', '[B,T,D]', 'n×m', 'd_model', 'x_i', 'ŷ',
+  // Math / ML notation
+  'argmax', 'softmax', 'f(x)', 'y = Wx + b', 'softmax(x)', 'σ(x)', 'L(θ)', 'argmax()',
+  '∇L', '∂L/∂W', 'P(y|x)', 'Q,K,V', 'x̂', 'μ', 'σ²',
+  // Binary / hex
+  '01010110', '101001001', '0x7FF', '0xFF', '0xDEADBEEF', '0b101101', '0xC0FFEE',
+  // CLI
+  '$', '>', '_', 'npm install', 'git push', 'python', 'pip install', 'uv sync',
+  'docker run', 'git commit', 'sudo', 'curl', 'ssh', 'localhost', '127.0.0.1', 'fn', 'const',
+  // ML acronyms
+  'LLM', 'GPT', 'CNN', 'RNN', 'GAN', 'VAE', 'ML', 'AI', 'DL', 'RL', 'NLP', 'CV', 'OCR', 'ASR', 'AGI',
+  // ML vocabulary
+  'Transformer', 'Attention', 'Embedding', 'Tokenizer', 'Inference', 'Training', 'Weights',
+  'Gradient', 'Backprop', 'Dataset', 'Epoch', 'Batch', 'Loss', 'Optimizer', 'Adam', 'SGD',
+  'Prompt', 'Reasoning', 'Agent', 'Vector', 'RAG', 'Memory', 'Context', 'Token', 'Similarity',
+  'Cosine', 'Fine-tune', 'Quantization', 'MoE', 'Distillation',
 ];
+
+/** Exported so PortalTunnel can pick a random valid token index without duplicating this count. */
+export const GLYPH_TOKEN_COUNT = TOKENS.length;
 
 /** Builds a 1-row atlas texture; returns the texture and its column count. */
 export function buildGlyphAtlas(): { texture: THREE.CanvasTexture; cols: number } {
-  const cell = 128;
+  // Smaller cell than the original 128px — with ~94 tokens (vs. the original
+  // 24 single characters/short symbols), 128px cells would make the atlas
+  // ~12000px wide, close to or past the 8192px texture-size ceiling some
+  // GPUs enforce. 80px keeps the whole atlas a safe ~7500px.
+  const cell = 80;
   const cols = TOKENS.length;
   const canvas = document.createElement('canvas');
   canvas.width = cell * cols;
@@ -19,9 +46,13 @@ export function buildGlyphAtlas(): { texture: THREE.CanvasTexture; cols: number 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   TOKENS.forEach((tok, i) => {
-    const size = tok.length > 2 ? 40 : 74;
+    // Longer strings (CLI commands, "Quantization", "y = Wx + b", ...) need
+    // a smaller size to fit the cell at all; short symbols/acronyms can stay
+    // large and readable at typical glyph scale in the scene.
+    const len = tok.length;
+    const size = len <= 2 ? 44 : len <= 4 ? 34 : len <= 7 ? 24 : len <= 11 ? 16 : 12;
     ctx.font = `600 ${size}px "JetBrains Mono", ui-monospace, monospace`;
-    ctx.fillText(tok, i * cell + cell / 2, cell / 2 + 2);
+    ctx.fillText(tok, i * cell + cell / 2, cell / 2 + 2, cell - 6);
   });
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -34,9 +65,14 @@ export function buildGlyphAtlas(): { texture: THREE.CanvasTexture; cols: number 
 
 /**
  * The laptop screen surface. A single quad whose look sweeps from "off" to a
- * flat boot-glow rectangle (`uGlow`) to a swirling liquid-glass portal disc
- * (`uPortal`) — the same shader carries the screen through boot, the OS/search
- * UI (a DOM overlay sits in front of it), and the portal-formation beat.
+ * flat boot-glow rectangle (`uGlow`) to a plain fade-to-black (`uPortal`) —
+ * the same shader carries the screen through boot, the OS/search UI (a DOM
+ * overlay sits in front of it), and the portal-formation beat. `uPortal`
+ * deliberately does nothing fancy (no swirl/color shift) — just a clean fade
+ * to opaque black as the portal takes over. `PortalTunnel`'s flying glyphs
+ * are driven independently (`sceneAnim.objectsReveal`, see
+ * `useSceneTimeline.ts`) and now start appearing during the zoom-in itself,
+ * overlapping this blackout rather than waiting for it to finish.
  */
 export function createScreenPortalMaterial(color: THREE.ColorRepresentation): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -48,7 +84,6 @@ export function createScreenPortalMaterial(color: THREE.ColorRepresentation): TH
       uGlow: { value: 0 },
       uPortal: { value: 0 },
       uColor: { value: new THREE.Color(color) },
-      uPortalColor: { value: new THREE.Color('#8fb0ff') },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -62,7 +97,6 @@ export function createScreenPortalMaterial(color: THREE.ColorRepresentation): TH
       uniform float uGlow;
       uniform float uPortal;
       uniform vec3 uColor;
-      uniform vec3 uPortalColor;
       varying vec2 vUv;
 
       float hash(vec2 p) {
@@ -81,26 +115,22 @@ export function createScreenPortalMaterial(color: THREE.ColorRepresentation): TH
 
       void main() {
         vec2 c = vUv - 0.5;
-        float r = length(c) * 2.0; // ~1 at the screen edge
-        float ang = atan(c.y, c.x);
 
-        // Liquid swirl: angle warps more with radius + time as the portal forms.
-        float swirl = ang + sin(r * 3.0 - uTime * 0.6) * 0.6 * uPortal + uTime * 0.15 * uPortal;
-        vec2 swirlUv = vec2(cos(swirl), sin(swirl)) * r;
-        float n = noise(swirlUv * 3.0 + uTime * 0.25) * 0.6 + noise(swirlUv * 6.0 - uTime * 0.4) * 0.4;
+        // Boot-glow shimmer only — static UVs, no portal-driven warp/rotation.
+        float n = noise(c * 3.0 + uTime * 0.25) * 0.6 + noise(c * 6.0 - uTime * 0.4) * 0.4;
 
         // Flat boot-glow rectangle, softly vignetted.
         float rectMask = smoothstep(1.05, 0.15, max(abs(c.x) * 1.9, abs(c.y) * 2.6));
-        // Circular portal aperture, edges lit brighter than the core.
-        float circMask = smoothstep(1.0, 0.0, r) * (0.6 + 0.4 * smoothstep(0.5, 1.0, r));
+        float glowEnergy = mix(0.35, 1.2, n);
 
-        float shapeMask = mix(rectMask, circMask, uPortal);
-        float energy = mix(0.35, 1.2, n) * mix(1.0, 1.6, uPortal);
+        vec3 color = uColor * glowEnergy;
+        float alpha = rectMask * clamp(uGlow, 0.0, 1.0) * glowEnergy;
 
-        vec3 color = mix(uColor, uPortalColor, clamp(uPortal * (0.5 + n * 0.5), 0.0, 1.0));
-        float alpha = shapeMask * clamp(uGlow + uPortal, 0.0, 1.0) * energy;
+        // Portal forming: plain fade to opaque black, nothing else.
+        color = mix(color, vec3(0.0), uPortal);
+        alpha = mix(alpha, 1.0, uPortal);
 
-        gl_FragColor = vec4(color * energy, clamp(alpha, 0.0, 1.0));
+        gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0));
       }
     `,
   });

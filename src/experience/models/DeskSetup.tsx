@@ -3,7 +3,8 @@
 import { Prop } from './Prop';
 import { Laptop } from './Laptop';
 import { LampLight } from '../LampLight';
-import { DESK, DESK_PROPS, STICKY } from '@/config/scene.config';
+import { NotebookPages } from './NotebookPages';
+import { DESK, DESK_PROPS, OPENBOOK, STICKY } from '@/config/scene.config';
 
 /**
  * The complete workstation as a single object. Every desk-related item (desk,
@@ -24,6 +25,8 @@ export function DeskSetup() {
       <Prop def={DESK} />
       <Laptop />
       <Prop def={STICKY} />
+      <Prop def={OPENBOOK} />
+      <NotebookPages />
       {DESK_PROPS.map((def) => (
         <Prop key={def.key} def={def} />
       ))}

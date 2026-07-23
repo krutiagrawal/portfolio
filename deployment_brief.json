@@ -1,0 +1,62 @@
+{
+  "server": {
+    "use_existing_server": null,
+    "os": null,
+    "default_user": null,
+    "needs_nginx_install": null,
+    "needs_certbot_install": null
+  },
+  "project": {
+    "name": "Kruti Agrawal — Cinematic Intro",
+    "monorepo": false,
+    "frontend": {
+      "framework": "Next.js 14 (App Router, React 18, React Three Fiber / Three.js)",
+      "build_command": "npm run build",
+      "dev_command": "npm run dev",
+      "output_dir": ".next"
+    },
+    "backend": {
+      "language": "Node.js",
+      "framework": "Next.js built-in server (no separate API/backend service; app/ contains no api/ routes)",
+      "start_command": "npm run start",
+      "port": 3000,
+      "env_vars": []
+    },
+    "database": {
+      "type": null,
+      "needs_migrations": false,
+      "migration_command": null
+    }
+  },
+  "repo": {
+    "provider": "GitHub",
+    "clone_url": "https://github.com/krutiagrawal/portfolio.git",
+    "default_branch": "main"
+  },
+  "domain": {
+    "root_domain": null,
+    "subdomain": null,
+    "full_domain": null,
+    "registrar": null,
+    "use_cloudflare": null
+  },
+  "process_manager": {
+    "recommended": "pm2",
+    "reason": "Single long-running Node.js process (next start) with no other services to orchestrate; pm2 gives easy restart-on-crash and boot persistence with less setup than a Docker image, and is simpler to manage than a hand-written systemd unit for a solo Next.js app."
+  },
+  "special_requirements": [
+    "No API routes, database, or auth in the codebase — this is a purely client-rendered/SSR marketing/intro experience, no server-side business logic to deploy separately",
+    "No environment variables are read anywhere in the code (only built-in process.env.NODE_ENV checks) — nothing to configure in production beyond NODE_ENV=production",
+    "Ships ~6MB of static assets in public/ (GLB 3D models ~4.1MB, audio ~2.2MB) that must be uploaded/cloned to the server",
+    "README notes an optional HDRI environment map (public/hdri/unfinished_office_night_4k.exr) that is NOT committed to the repo and must be manually placed on the server if desired; app falls back gracefully to a procedural environment if absent",
+    "Heavy client-side WebGL/Three.js bundle (react-three-fiber, postprocessing, GSAP) — no server-side streaming, WebSockets, cron jobs, or background workers involved",
+    "App explicitly targets desktop only; touch/small/low-power devices get a static fallback screen, so no special server-side device detection/routing is needed",
+    "next.config.mjs has no `output: 'export'`, so this must run as a live Next.js server (npm run start) rather than be deployed as static files — Nginx should reverse-proxy to the Node process, not serve a static build directory"
+  ],
+  "notes": [
+    "Server details (use_existing_server, os, default_user, whether Nginx/Certbot are already installed) are not present anywhere in the repo — these depend on infrastructure the user hasn't described in this conversation. Confirm before generating server-setup commands.",
+    "Domain and registrar info (root_domain, subdomain, full_domain, registrar, use_cloudflare) are not present in the repo or any config file. Needed before generating Nginx server_block / DNS / Certbot commands.",
+    "No .env or .env.example file exists in the repo and no process.env.* custom variables are referenced in source, so env_vars is genuinely empty — not an oversight.",
+    "database is null because no ORM, client library, or connection code (Prisma, Mongoose, pg, mysql2, etc.) appears anywhere in package.json or source."
+  ]
+}

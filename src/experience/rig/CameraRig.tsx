@@ -48,19 +48,20 @@ export function CameraRig() {
   useLayoutEffect(() => {
     const pose = CAMERA_POSES[phase];
     if (!pose) return;
+    const ease = pose.ease ?? 'power2.inOut';
     const tl = gsap.timeline();
     tl.to(
       base.current.position,
-      { x: pose.position[0], y: pose.position[1], z: pose.position[2], duration: pose.duration, ease: 'power2.inOut' },
+      { x: pose.position[0], y: pose.position[1], z: pose.position[2], duration: pose.duration, ease },
       0,
     );
     tl.to(
       base.current.target,
-      { x: pose.target[0], y: pose.target[1], z: pose.target[2], duration: pose.duration, ease: 'power2.inOut' },
+      { x: pose.target[0], y: pose.target[1], z: pose.target[2], duration: pose.duration, ease },
       0,
     );
     if (pose.fov !== undefined) {
-      tl.to(base.current, { fov: pose.fov, duration: pose.duration, ease: 'power2.inOut' }, 0);
+      tl.to(base.current, { fov: pose.fov, duration: pose.duration, ease }, 0);
     }
     return () => {
       tl.kill();

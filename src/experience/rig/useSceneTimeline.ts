@@ -80,24 +80,77 @@ export function useSceneTimeline(): void {
         break;
 
       case 'S8_PORTAL_FORM': {
-        // Two clean beats, back to back: (1) the camera pushes in until the
-        // screen fills the frame — nothing portal-related happens yet — then
-        // (2) once that zoom lands, the portal actually starts forming and
-        // the camera dives through. `zoomDur` matches the CameraRig pose tween
-        // above so beat 2 doesn't start until beat 1 visually finishes.
-        const zoomDur = CAMERA_POSES.S8_PORTAL_FORM?.duration ?? 2.6;
-        tl.to(sceneAnim, { portalForm: 1, duration: 2.2, ease: 'power2.inOut' }, zoomDur);
-        tl.to(sceneAnim, { roomLight: 0.05, duration: 2.0, ease: 'power2.in' }, zoomDur);
-        tl.to(sceneAnim, { monitorLight: 1.6, duration: 1.8 }, zoomDur);
-        tl.to(sceneAnim, { chroma: 0.3, duration: 2.2 }, zoomDur + 0.2);
-        tl.to(sceneAnim, { camDive: 1, duration: 2.0, ease: 'power3.in' }, zoomDur + 0.7);
-        tl.to(sceneAnim, { breathing: 1.1, duration: 1.4 }, zoomDur + 0.7);
-        next('S9_TUNNEL', zoomDur + 2.6);
+        // One continuous push: the camera pushes in AND the screen starts
+        // fading to black midway through that same push (not only once the
+        // zoom lands) — `blackoutStart` is deliberately earlier than
+        // `zoomDur` so the darkening reads as part of the zoom, not a
+        // separate beat that waits for it to finish. `camDive` still starts
+        // at `zoomDur` (once the zoom pose lands) and keeps pushing/diving
+        // straight through the blackout with no gap. All the tween durations
+        // below are scaled to `zoomDur` itself (not fixed seconds) — when the
+        // zoom-in pose got faster, these were left at their old, slower fixed
+        // durations, so the camera kept moving quickly for the first
+        // `zoomDur` seconds and then visibly coasted through a much slower,
+        // now out-of-proportion blackout+dive — read as a pause right where
+        // the portal should have been taking over instead.
+        const zoomDur = CAMERA_POSES.S8_PORTAL_FORM?.duration ?? 1.6;
+        const blackoutStart = zoomDur * 0.5;
+        // Objects start flying right away — from the very start of the
+        // zoom-in, not gated behind the screen going black (`portalForm`).
+        // Experiment: PortalTunnel's glyphs/sparks should already be visible
+        // and moving while the camera is still visibly approaching the
+        // laptop screen, so the "portal opening" and "zooming in" read as
+        // one overlapping event instead of a strict fade-to-black-then-fly-in
+        // sequence.
+        tl.to(sceneAnim, { objectsReveal: 1, duration: zoomDur * 0.4, ease: 'power1.out' }, 0);
+        // Objects start out confined to roughly the screen's own footprint
+        // (see PortalTunnel's CONFINE_SHRINK) for the ENTIRE initial zoom-in,
+        // and only start opening up once `camDive` itself begins (at
+        // `zoomDur`, below) — finishing exactly as `camDive` lands. This used
+        // to release over `t=[0,zoomDur]`, i.e. it was already at full tunnel
+        // width (~1.5-1.9 units, far past the screen's real ~0.15x0.095
+        // half-extents) at the exact moment `camDive` was just starting —
+        // and the room/laptop group doesn't hide until `portalForm` crosses
+        // 0.85, which happens slightly AFTER that (~zoomDur+0.22s). That gap
+        // rendered a fully-spread particle field over still-visible room
+        // geometry — read as "objects flying in the room, behind the
+        // laptop" instead of confined to the screen. Starting the release at
+        // `zoomDur` (in lockstep with `camDive`) keeps it fully confined
+        // through the whole zoom-in and only opens up once the camera is
+        // actually diving through the screen, well after the room is hidden.
+        tl.set(sceneAnim, { screenConfine: 1 }, 0);
+        tl.to(sceneAnim, { screenConfine: 0, duration: zoomDur, ease: 'power2.in' }, zoomDur);
+        tl.to(sceneAnim, { portalForm: 1, duration: zoomDur * 0.875, ease: 'power2.inOut' }, blackoutStart);
+        tl.to(sceneAnim, { roomLight: 0.05, duration: zoomDur * 0.8, ease: 'power2.in' }, blackoutStart);
+        tl.to(sceneAnim, { monitorLight: 1.6, duration: zoomDur * 0.75 }, blackoutStart);
+        tl.to(sceneAnim, { chroma: 0.3, duration: zoomDur * 0.875 }, blackoutStart + 0.2);
+        // `ease: 'none'` on the CameraRig pose tween (see
+        // CAMERA_POSES.S8_PORTAL_FORM) means it doesn't ease up from rest at
+        // the start of this handoff (see that file's matching note).
+        // `camDive` itself now eases OUT (decelerating into full immersion)
+        // instead of holding constant velocity and then hard-stopping the
+        // instant it hits 1 — a dead stop in camera motion landing at the
+        // exact same frame `tunnel` used to jump straight to full particle
+        // speed read as two disconnected beats, not one continuous push.
+        // `tunnel` now ramps up starting partway through camDive's OWN
+        // deceleration (below) so the particle-driven "world flowing past"
+        // cue rises to replace the camera's own forward push as it fades
+        // out, instead of handing off between them with a gap.
+        tl.to(sceneAnim, { camDive: 1, duration: zoomDur, ease: 'power2.out' }, zoomDur);
+        tl.to(sceneAnim, { tunnel: 1, duration: zoomDur * 0.625, ease: 'power1.in' }, zoomDur * 1.5);
+        tl.to(sceneAnim, { breathing: 1.1, duration: zoomDur * 0.625 }, zoomDur);
+        next('S9_TUNNEL', zoomDur * 2.25);
         break;
       }
 
       case 'S9_TUNNEL':
-        tl.to(sceneAnim, { tunnel: 1, duration: 5.0, ease: 'power1.in' }, 0);
+        // `tunnel` (and full flight speed with it) should already be at or
+        // very near 1 by now — it started rising during the tail of S8's
+        // camDive (see that case) so the speed-up crossfades with the
+        // camera's own deceleration instead of jumping the instant this
+        // phase begins. This is just a safety net in case that tween got cut
+        // short by the phase change landing a frame early.
+        tl.set(sceneAnim, { tunnel: 1 }, 0);
         tl.to(sceneAnim, { chroma: 1, duration: 2.5, ease: 'power2.in' }, 0);
         tl.to(sceneAnim, { chroma: 0.15, duration: 1.6, ease: 'power2.out' }, 3.4);
         tl.to(sceneAnim, { fade: 0.0, duration: 0.5 }, 0);
@@ -106,8 +159,13 @@ export function useSceneTimeline(): void {
 
       case 'S10_COMING_SOON':
         // Settle into darkness with a few slow, faint drifting particles.
+        // `objectsReveal` fades down alongside `tunnel` — otherwise it'd sit
+        // at 1 forever (nothing else ever resets it) and PortalTunnel's
+        // `active = max(objectsReveal, tunnel)` would keep everything at
+        // full opacity instead of settling to the intended faint drift.
         tl.to(sceneAnim, { chroma: 0, breathing: 0.6, duration: 2.0 }, 0);
         tl.to(sceneAnim, { portalForm: 0, duration: 1.5 }, 0);
+        tl.to(sceneAnim, { objectsReveal: 0.12, duration: 2.5, ease: 'power2.out' }, 0);
         tl.to(sceneAnim, { tunnel: 0.12, duration: 2.5, ease: 'power2.out' }, 0);
         break;
 

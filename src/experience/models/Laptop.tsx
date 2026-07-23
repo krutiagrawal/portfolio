@@ -13,29 +13,52 @@ import { createScreenPortalMaterial } from '../portal/portalMaterial';
 import { LaptopScreenUI, UI_W } from './LaptopScreenUI';
 
 /**
- * Empirically-measured gap between "world units" as the shader quad mesh
- * experiences them (nested inside the model's own normalized/scaled clone)
- * and as drei's `<Html transform>` overlay experiences them (a sibling group
- * outside that hierarchy — see the world-transform sync in useFrame below).
- * Determined by rendering at a known `uiScale`, measuring the panel's actual
- * on-screen pixel footprint, and comparing it against the quad's — not a
- * derived/theoretical constant, so re-measure if the model or its import
- * pipeline changes materially.
+ * drei's `<Html transform>` (no `distanceFactor` prop passed here, so it
+ * defaults to 10) divides the object's world scale/rotation by
+ * `1 / (distanceFactor / 400)` before turning it into a CSS transform — see
+ * `getObjectCSSMatrix` in `@react-three/drei/web/Html.js`. That factor has to
+ * be undone here so a `UI_W`-px-wide DOM panel actually renders at the
+ * object's real world-space scale instead of 1/40th of it.
  */
-const HTML_SCALE_CALIBRATION = 2.16;
+const HTML_TRANSFORM_DISTANCE_FACTOR_INVERSE = 400 / 10; // = 40, fixed by drei's default distanceFactor
 
 /**
- * The laptop GLB is authored open, so we split its meshes into the screen (lid)
- * cluster and the keyboard/base cluster by geometry-space Z, reparent the screen
- * under a hinge pivot at its back-bottom edge, and drive that pivot's rotation
- * every frame from `sceneAnim.lidOpen` — closed on load, opening on its own as
- * the S2_LID_OPEN cinematic beat plays. A shader-driven quad (boot glow ->
- * liquid portal) and a matching point light ride along as children of the
- * same pivot, so both track the lid's motion for free.
+ * drei's `<Html transform>` always centers its content on the object's
+ * transformed position (`translate(-50%,-50%)` baked into `getObjectCSSMatrix`,
+ * unconditional on the `center` prop — verified against
+ * `node_modules/@react-three/drei/web/Html.js`). `uiGroup` copies the screen
+ * mesh's world position every frame, so the DOM panel is always centered on
+ * `pz` (this mesh's own position), regardless of the invisible glow quad's
+ * `height` — shrinking that quad's `height` does NOT crop the DOM panel
+ * (its world size is `UI_H * uiScale`, and `uiScale` depends only on
+ * `width` — see the `uiScale` computation below). To shrink the DOM panel
+ * itself "from the bottom" (top edge fixed, bottom recedes) while `UI_H` in
+ * `LaptopScreenUI.tsx` is trimmed, the panel's center has to move toward the
+ * top by half of the ACTUAL rendered-height reduction — empirically tuned
+ * (screenshot + pixel comparison) rather than derived, since converting a
+ * DOM-pixel height delta into this pivot-local `pz` unit space would require
+ * threading the runtime `uiScale`/ancestor-normalization factor back into a
+ * value computed before either exists.
+ */
+const UI_TOP_ANCHOR_NUDGE = 0.111;
+
+/**
+ * The laptop lid: the GLB's export pipeline merged geometry by material, so
+ * the meshes touching the lid region also carry fused base/hinge triangles —
+ * there is no whole-mesh name that isolates "only the lid" in this asset (see
+ * `LAPTOP.lidZThreshold`'s comment). `splitMeshByZ` buckets every mesh's
+ * triangles individually instead, so the lid-side pieces come out clean even
+ * when their source mesh straddled the boundary. The lid pieces are
+ * reparented under a `hingePivot` group placed at their own rear-bottom edge;
+ * from then on only `hingePivot.rotation.x` is ever animated, driven every
+ * frame from `sceneAnim.lidOpen` — no mesh position is ever touched
+ * afterward. A shader-driven quad (boot glow -> liquid portal) and a
+ * matching point light ride along as children of the same pivot, so both
+ * track the lid's motion for free.
  */
 export function Laptop() {
   const { scene } = useGLTF('/models/electronics/laptop.glb');
-  const pivotRef = useRef<THREE.Object3D | null>(null);
+  const hingePivotRef = useRef<THREE.Object3D | null>(null);
   const screenMeshRef = useRef<THREE.Mesh | null>(null);
   const screenLightRef = useRef<THREE.PointLight | null>(null);
   const uiGroupRef = useRef<THREE.Group>(null);
@@ -56,7 +79,6 @@ export function Laptop() {
     // render space.) Collect the screen cluster + its combined geometry bounds so
     // we can hinge it at the correct back-bottom edge.
     const lidMeshes: THREE.Mesh[] = [];
-    const baseMeshes: THREE.Mesh[] = [];
     let commonParent: THREE.Object3D | null = null;
     const lidBounds = new THREE.Box3();
     lidBounds.makeEmpty();
@@ -77,13 +99,34 @@ export function Laptop() {
     allMeshes.forEach((mesh) => {
       const { positive, negative } = splitMeshByZ(mesh, LAPTOP.lidZThreshold);
       if (positive) {
+        if (negative) {
+          // A mesh that straddled the split threshold is, by construction, a
+          // physical hinge/bridge connector (verified against this GLB: the
+          // one primitive that does this shares the keyboard deck's beige
+          // material yet spans the full base->screen depth) rather than an
+          // intentionally-visible surface — it can't rigidly belong to only
+          // one rotating half. Left in its inherited (base-colored) material,
+          // the lid-side sliver reads as a stray beige bar across the bottom
+          // of the screen as the lid swings open.
+          //
+          // A plain color tint (still lit, MeshStandardMaterial) wasn't
+          // enough on its own: this connector's geometry faces a different
+          // direction than the flat bezel/keyboard planes it sits between
+          // (it's the hinge barrel, not a flat panel), so standard lighting
+          // still shades it distinctly from its neighbors — it reads as its
+          // own separate flat surface "floating" between the screen and the
+          // keyboard as the lid swings through the mid-open angles, even
+          // though it's rigidly attached and rotating correctly. Using an
+          // unlit material instead removes that normal-dependent shading
+          // entirely, so it renders as a flat, featureless black regardless
+          // of viewing/light angle — reading as shadow/bezel rather than a
+          // distinct lit shape.
+          positive.material = new THREE.MeshBasicMaterial({ color: '#020202' });
+        }
         positive.geometry.computeBoundingBox();
         lidMeshes.push(positive);
         lidBounds.union(positive.geometry.boundingBox!);
         if (!commonParent) commonParent = positive.parent;
-      }
-      if (negative) {
-        baseMeshes.push(negative);
       }
     });
 
@@ -96,56 +139,78 @@ export function Laptop() {
 
     // Hinge = the screen's back-bottom edge (min geometry Y and Z). Rotating the
     // pivot about its X axis swings the screen down onto the keyboard.
+    //
+    // This is the hingePivot pattern: an empty group sits exactly at the
+    // hinge line; the display (lid) meshes are reparented into it via
+    // `.attach()`, which preserves their world position/rotation while
+    // recomputing their LOCAL transform relative to the pivot — this is what
+    // puts the display's bottom-rear edge at the pivot's local origin,
+    // equivalent to translating the mesh so that edge lands at (0,0,0).
+    // From here on, ONLY `hingePivot.rotation.x` is ever touched (see the
+    // useFrame below) — the display's position is never animated, and the
+    // base/keyboard meshes (still under their original parent) are never
+    // touched at all.
     if (commonParent) {
       const parent = commonParent as THREE.Object3D;
-      const pivot = new THREE.Object3D();
-      pivot.name = 'lid-pivot';
-      parent.add(pivot);
-      pivot.position.set(0, lidBounds.min.y, lidBounds.min.z);
+      const hingePivot = new THREE.Group();
+      hingePivot.name = 'hingePivot';
+      parent.add(hingePivot);
+      hingePivot.position.set(0, lidBounds.min.y, lidBounds.min.z);
       parent.updateMatrixWorld(true);
-      lidMeshes.forEach((m) => pivot.attach(m));
-      pivot.rotation.x = LAPTOP.closedAngle; // starting angle; driven per-frame from here on
+      lidMeshes.forEach((m) => hingePivot.attach(m));
+      hingePivot.rotation.x = LAPTOP.closedAngle; // starting angle; driven per-frame from here on
       // Force the rotated pivot's subtree matrices to recompute now — otherwise
-      // normalizeObject's Box3.setFromObject can measure the lid's stale (open)
-      // world matrix and ground the laptop ~5cm too high, leaving it floating.
+      // a stale (open) world matrix on the lid meshes could throw off anything
+      // that measures the clone immediately after this block.
       clone.updateMatrixWorld(true);
-      pivotRef.current = pivot;
+      hingePivotRef.current = hingePivot;
 
       const size = new THREE.Vector3();
       lidBounds.getSize(size);
       const center = new THREE.Vector3();
       lidBounds.getCenter(center);
-      center.sub(pivot.position);
+      center.sub(hingePivot.position);
       screenDefaults.px = center.x;
       screenDefaults.py = center.y;
       // Nudge just off the lid's inner face so the quad doesn't z-fight the mesh.
-      screenDefaults.pz = center.z + Math.sign(center.z || 1) * 0.002;
-      screenDefaults.width = Math.max(size.x, size.y) * 0.82;
-      screenDefaults.height = Math.max(size.x, size.y) * 0.52;
+      // The `+ 0.1` extra forward offset was empirically found (canvas pixel
+      // measurement) to move the rendered UI up on screen; a further `+
+      // UI_TOP_ANCHOR_NUDGE / 2` below keeps the panel's top edge anchored
+      // there even as `LaptopScreenUI`'s `UI_H` is trimmed to shrink the
+      // panel from the bottom only (see that file + the note below).
+      screenDefaults.pz = center.z + Math.sign(center.z || 1) * 0.002 + 0.1 + UI_TOP_ANCHOR_NUDGE / 2;
+      // This GLB is authored Z-up: X is the panel's true width, Z is its true
+      // height (the screen stands "tall" along Z when open), and Y is just
+      // the panel's own thin depth/thickness. Earlier revisions fed
+      // `Math.max(size.x, size.y)` into BOTH the width AND height targets —
+      // since size.y is comparatively negligible, that max always resolved
+      // to size.x, so height was silently being derived from the WIDTH value
+      // instead of size.z. Using the correct axes directly (with one shared
+      // fill fraction, since both are now the real planar dimensions) keeps
+      // the synthetic screen quad's aspect ratio matching the real panel's.
+      const SCREEN_FILL_FRACTION = 0.9;
+      // Height gets its own, smaller fraction — visual tuning against the
+      // reference screenshots found the panel still reading slightly tall
+      // relative to the bezel opening even after the shared fraction above
+      // was dialed in for width.
+      const SCREEN_HEIGHT_FILL_FRACTION = 0.83;
+      screenDefaults.width = size.x * SCREEN_FILL_FRACTION;
+      screenDefaults.height = size.z * SCREEN_HEIGHT_FILL_FRACTION;
+    } else {
+      console.warn(
+        '[Laptop] splitMeshByZ found no triangles above LAPTOP.lidZThreshold — hingePivot was never created, ' +
+          'so the physical lid will not open/close and the screen UI has nowhere to attach.',
+      );
     }
 
     // Scale using the whole (lid+base) bounding box so the real-world size
-    // stays correct, but CENTER and GROUND using only the BASE (keyboard/
-    // case) cluster. The folded lid can overhang the case unevenly (the
-    // closed angle isn't a perfectly flush fold), so a whole-object bounding
-    // box center/min-y is skewed off the case's true footprint — that skew
-    // is what made the laptop look off-center/misaligned and left it
-    // floating with a visible gap/shadow under the case.
+    // stays correct.
     const overallBox = new THREE.Box3().setFromObject(clone);
     const overallSize = new THREE.Vector3();
     overallBox.getSize(overallSize);
     const maxDim = Math.max(overallSize.x, overallSize.y, overallSize.z) || 1;
     clone.scale.setScalar(LAPTOP.targetSize / maxDim);
     clone.updateMatrixWorld(true);
-
-    const baseBox = new THREE.Box3();
-    baseBox.makeEmpty();
-    baseMeshes.forEach((m) => baseBox.expandByObject(m));
-    const baseCenter = new THREE.Vector3();
-    baseBox.getCenter(baseCenter);
-    clone.position.x -= baseCenter.x;
-    clone.position.z -= baseCenter.z;
-    clone.position.y -= baseBox.min.y;
 
     const grounded = new THREE.Group();
     grounded.add(clone);
@@ -155,7 +220,7 @@ export function Laptop() {
     return { root: grounded, screenMaterial, screenDefaults };
   }, [scene]);
 
-  const { px, py, pz, rx, ry, rz, width, height, lightRange, uiScale } = useControls(
+  const { px, py, pz, rx, ry, rz, width, height, lightRange } = useControls(
     'Laptop Screen',
     {
       transform: folder(
@@ -182,24 +247,6 @@ export function Laptop() {
           width: { value: screenDefaults.width, min: 0.02, max: 10, step: 0.01 },
           height: { value: screenDefaults.height, min: 0.02, max: 10, step: 0.01 },
           lightRange: { value: 0.6, min: 0.05, max: 2, step: 0.01 },
-          // Derived from the shader quad's own default width instead of an
-          // unrelated guessed constant, so the DOM search-bar panel's
-          // rendered footprint scales with the same geometry that sizes the
-          // quad it's laid over, rather than the two drifting independently
-          // as the model changes. `screenDefaults.width` is in raw,
-          // pre-normalization geometry units (same space as the quad's own
-          // `width` control above). drei's `<Html transform>` doesn't map
-          // world-units 1:1 with the wrapping group's object-scale the way
-          // the quad mesh (nested inside the normalized/scaled clone) does —
-          // `HTML_SCALE_CALIBRATION` is that gap, measured empirically by
-          // comparing the panel's rendered on-screen footprint against the
-          // quad's at the S4_OS_READY camera pose.
-          uiScale: {
-            value: (screenDefaults.width / UI_W) * HTML_SCALE_CALIBRATION,
-            min: 0.0005,
-            max: 0.06,
-            step: 0.0005,
-          },
         },
         { collapsed: true },
       ),
@@ -211,7 +258,7 @@ export function Laptop() {
   // width/height change.
   const screenGeometry = useMemo(() => new THREE.PlaneGeometry(width, height), [width, height]);
   useMemo(() => {
-    const pivot = pivotRef.current;
+    const pivot = hingePivotRef.current;
     if (!pivot) return;
 
     if (!screenMeshRef.current) {
@@ -236,7 +283,7 @@ export function Laptop() {
   }, [screenGeometry, screenMaterial]);
 
   useFrame((state) => {
-    const pivot = pivotRef.current;
+    const pivot = hingePivotRef.current;
     if (pivot) {
       pivot.rotation.x = THREE.MathUtils.lerp(LAPTOP.closedAngle, LAPTOP.openAngle, sceneAnim.lidOpen);
     }
@@ -289,6 +336,16 @@ export function Laptop() {
       parent.updateWorldMatrix(true, false);
 
       tmpMeshWorld.current.copy(mesh.matrixWorld).decompose(tmpPos.current, tmpQuat.current, tmpScale.current);
+      // The mesh's own local scale is identity (only position/rotation are
+      // set on it above) — its decomposed world scale is entirely the
+      // ancestor chain's (the normalized clone's) uniform factor. Multiplying
+      // that into `width / UI_W` gives the quad's real on-screen world size
+      // per DOM pixel; scaling back up by drei's distance-factor divisor
+      // (see the constant above) cancels the 1/40 it otherwise applies, so
+      // the panel matches the quad's actual footprint with no separate
+      // empirical fudge factor to drift out of sync when the model changes.
+      const uiScale =
+        (width / UI_W) * Math.abs(tmpScale.current.x || 1) * HTML_TRANSFORM_DISTANCE_FACTOR_INVERSE;
       tmpScale.current.set(
         Math.sign(tmpScale.current.x || 1) * uiScale,
         Math.sign(tmpScale.current.y || 1) * uiScale,

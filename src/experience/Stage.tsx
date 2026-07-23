@@ -10,6 +10,7 @@ import { Lighting } from './Lighting';
 import { Room } from './models/Room';
 import { DeskSetup } from './models/DeskSetup';
 import { Prop } from './models/Prop';
+import { CorkboardNotes } from './models/CorkboardNotes';
 import { PortalTunnel } from './portal/PortalTunnel';
 import { CameraRig } from './rig/CameraRig';
 import { CORKBOARD } from '@/config/scene.config';
@@ -63,6 +64,7 @@ export function Stage() {
         <group ref={physicalRef}>
           <Room />
           <Prop def={CORKBOARD} />
+          <CorkboardNotes />
           <DeskSetup />
         </group>
         <PortalTunnel />

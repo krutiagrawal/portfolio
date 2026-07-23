@@ -20,6 +20,15 @@ export interface SceneAnim {
   portalForm: number;
   /** Camera dive-into-screen progress (0..1). */
   camDive: number;
+  /** PortalTunnel's glyphs/sparks visibility — independent of `portalForm`'s
+   *  blackout, so they can start flying while the screen is still visible
+   *  (during the zoom-in), not only once it's gone black. */
+  objectsReveal: number;
+  /** How much PortalTunnel's glyphs/sparks are laterally confined to the
+   *  laptop screen's own footprint (1 = confined, 0 = full tunnel width) —
+   *  1 while the camera is still zooming in, eased to 0 once it lands, so
+   *  objects read as flying inside the screen rather than the room. */
+  screenConfine: number;
   /** Tunnel flight progress (0..1). */
   tunnel: number;
   /** Chromatic aberration amount (portal only). */
@@ -37,6 +46,8 @@ export const sceneAnim: SceneAnim = {
   monitorLight: 0,
   portalForm: 0,
   camDive: 0,
+  objectsReveal: 0,
+  screenConfine: 0,
   tunnel: 0,
   chroma: 0,
   breathing: 1,
@@ -52,6 +63,8 @@ export function resetSceneAnim(): void {
     monitorLight: 0,
     portalForm: 0,
     camDive: 0,
+    objectsReveal: 0,
+    screenConfine: 0,
     tunnel: 0,
     chroma: 0,
     breathing: 1,

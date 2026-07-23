@@ -35,8 +35,7 @@ export function useAudioDirector(): void {
 
     switch (phase) {
       case 'S1_FADEIN':
-        // Establish the cozy room: rain + room ambience swell up from silence.
-        audioEngine.fadeInBed('rain', FADE.in);
+        // Establish the cozy room: ambience swells up from silence.
         audioEngine.fadeInBed('room', FADE.in);
         break;
       case 'S2_LID_OPEN':
@@ -51,9 +50,8 @@ export function useAudioDirector(): void {
         audioEngine.fadeInBed('portalAmbience', FADE.in);
         audioEngine.fadeOutBed('room', FADE.out);
         break;
-      case 'S9_TUNNEL':
-        audioEngine.play('portalWhoosh');
-        audioEngine.fadeOutBed('rain', FADE.out);
+      case 'S10_COMING_SOON':
+        audioEngine.play('comingSoon');
         break;
       default:
         break;

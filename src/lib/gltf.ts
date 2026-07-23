@@ -41,6 +41,111 @@ export function normalizeObject(
   return group;
 }
 
+export interface TopFacingPatches {
+  left: THREE.BufferGeometry | null;
+  right: THREE.BufferGeometry | null;
+}
+
+/**
+ * Pull the real, already-flat/top-facing triangles out of a normalized object
+ * instead of approximating its surface with a hand-placed `PlaneGeometry`.
+ * Built for props whose "page"/"note" surface isn't a separate sub-mesh in
+ * the source GLB (fused into the same primitives as curled/fanned edges),
+ * so there's no name or material to select by — only geometry itself tells
+ * you which triangles are the flat top surface.
+ *
+ * For every triangle in every mesh under `object` (already-normalized, so
+ * this operates in exactly the frame that object renders in — `matrixWorld`
+ * is computed relative to `object` itself, not a live scene), the world-space
+ * face normal is computed directly from its (already world-transformed)
+ * vertices — robust to non-uniform scale, unlike transforming a stored
+ * per-vertex normal through the same matrix. Triangles whose normal isn't
+ * close to world +Y (i.e. not actually flat/top-facing — fanned page edges,
+ * curled stack, spine hump, cover) are discarded; survivors are split into
+ * "left"/"right" buckets by which side of local x=0 their centroid falls on
+ * (the spine-at-x=0 convention already used for this book).
+ *
+ * Each bucket becomes its own non-indexed `BufferGeometry` (triangles keep
+ * their own 3 vertices, no dedup — `computeVertexNormals()` then gives
+ * per-triangle flat shading, which is fine for a thin ink-carrying overlay,
+ * not a hero-lit surface) with a planar UV unwrap from that bucket's own x/z
+ * bounding box (`u` across x, `v` across z) — safe for a near-planar patch,
+ * and self-diagnosing: render `drawDebugCanvas`'s TOP/BOTTOM/LEFT/RIGHT labels
+ * on it and the screenshot immediately shows if an axis needs flipping.
+ */
+export function extractTopFacingPatches(object: THREE.Object3D, normalThreshold = 0.9): TopFacingPatches {
+  object.updateMatrixWorld(true);
+
+  const leftPositions: number[] = [];
+  const rightPositions: number[] = [];
+
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+
+  object.traverse((child) => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.attributes.position as THREE.BufferAttribute | undefined;
+    if (!position) return;
+    const index = mesh.geometry.index;
+    const triCount = index ? index.count / 3 : position.count / 3;
+    const vertexAt = (i: number) => (index ? index.getX(i) : i);
+
+    for (let t = 0; t < triCount; t++) {
+      a.fromBufferAttribute(position, vertexAt(t * 3)).applyMatrix4(mesh.matrixWorld);
+      b.fromBufferAttribute(position, vertexAt(t * 3 + 1)).applyMatrix4(mesh.matrixWorld);
+      c.fromBufferAttribute(position, vertexAt(t * 3 + 2)).applyMatrix4(mesh.matrixWorld);
+      ab.subVectors(b, a);
+      ac.subVectors(c, a);
+      normal.crossVectors(ab, ac);
+      if (normal.lengthSq() < 1e-12) continue; // degenerate triangle
+      normal.normalize();
+      if (normal.y < normalThreshold) continue;
+
+      const centroidX = (a.x + b.x + c.x) / 3;
+      const bucket = centroidX < 0 ? leftPositions : rightPositions;
+      bucket.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+  });
+
+  function buildGeometry(positions: number[]): THREE.BufferGeometry | null {
+    if (positions.length === 0) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i];
+      const z = positions[i + 2];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const spanX = maxX - minX || 1;
+    const spanZ = maxZ - minZ || 1;
+    const uvs: number[] = [];
+    for (let i = 0; i < positions.length; i += 3) {
+      // V is flipped: the raw (z-minZ)/spanZ mapping put the canvas's "top" on
+      // the far/wall-side Z extreme, so the rendered handwriting read facing
+      // away from the camera (toward the wall) instead of toward the user.
+      uvs.push((positions[i] - minX) / spanX, 1 - (positions[i + 2] - minZ) / spanZ);
+    }
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  return { left: buildGeometry(leftPositions), right: buildGeometry(rightPositions) };
+}
+
 /** Enable shadow casting/receiving and gently tame overly-glossy imported PBR. */
 export function prepareMaterials(
   object: THREE.Object3D,
