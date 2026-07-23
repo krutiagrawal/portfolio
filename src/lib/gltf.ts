@@ -47,12 +47,12 @@ export interface TopFacingPatches {
 }
 
 /**
- * Pull the real, already-flat/top-facing triangles out of a normalized object
- * instead of approximating its surface with a hand-placed `PlaneGeometry`.
- * Built for props whose "page"/"note" surface isn't a separate sub-mesh in
- * the source GLB (fused into the same primitives as curled/fanned edges),
- * so there's no name or material to select by — only geometry itself tells
- * you which triangles are the flat top surface.
+ * Pull the real, already-flat/top-facing surface out of a normalized object
+ * instead of approximating it with a hand-placed `PlaneGeometry`. Built for
+ * props whose "page"/"note" surface isn't a separate sub-mesh in the source
+ * GLB (fused into the same primitives as curled/fanned edges), so there's no
+ * name or material to select by — only geometry itself tells you which
+ * triangles are the flat top surface.
  *
  * For every triangle in every mesh under `object` (already-normalized, so
  * this operates in exactly the frame that object renders in — `matrixWorld`
@@ -60,24 +60,40 @@ export interface TopFacingPatches {
  * face normal is computed directly from its (already world-transformed)
  * vertices — robust to non-uniform scale, unlike transforming a stored
  * per-vertex normal through the same matrix. Triangles whose normal isn't
- * close to world +Y (i.e. not actually flat/top-facing — fanned page edges,
- * curled stack, spine hump, cover) are discarded; survivors are split into
- * "left"/"right" buckets by which side of local x=0 their centroid falls on
- * (the spine-at-x=0 convention already used for this book).
+ * close to world +Y (fanned page edges, curled stack, spine hump, cover) are
+ * discarded, and so is any survivor whose 3 vertices don't all share the same
+ * x-sign — measured directly off this book's GLB, ~26% of "flat" triangles
+ * straddle the x=0 spine line, and bucketing those by centroid alone let both
+ * pages' independently-textured patches physically overlap in that shared
+ * strip, which is what made two pages' handwriting read as one merged block.
  *
- * Each bucket becomes its own non-indexed `BufferGeometry` (triangles keep
- * their own 3 vertices, no dedup — `computeVertexNormals()` then gives
- * per-triangle flat shading, which is fine for a thin ink-carrying overlay,
- * not a hero-lit surface) with a planar UV unwrap from that bucket's own x/z
- * bounding box (`u` across x, `v` across z) — safe for a near-planar patch,
- * and self-diagnosing: render `drawDebugCanvas`'s TOP/BOTTOM/LEFT/RIGHT labels
- * on it and the screenshot immediately shows if an axis needs flipping.
+ * The surviving points per side are NOT rendered as the raw triangle soup —
+ * measured coverage was only ~13-15% of each side's own bounding box (i.e.
+ * mostly gaps), which is why text looked bunched into a small area instead of
+ * spread across the page. A dense grid is built spanning each side's real
+ * bounding box instead — but its `y` is NOT a single least-squares plane fit:
+ * measured residuals between the real points and their own best-fit plane
+ * reach ~2-3.7cm on a page that's only ~10-17cm across, i.e. this surface has
+ * genuine curvature far too large for one flat tilt to average out (a first
+ * attempt at this used a global plane fit and made the notebook's text
+ * disappear entirely — the flat grid dipped below the real curved page at
+ * enough points that the opaque book mesh occluded it). Instead each grid
+ * vertex's `y` is inverse-distance-weighted from the real nearby sample
+ * points, so the surface actually follows the true (curved) shape rather
+ * than averaging it into a plane — still 100% real, measured geometry, just
+ * densified into a clean, fully-tiled surface a canvas texture can spread
+ * across, the same way `writings.png` does.
  */
 export function extractTopFacingPatches(object: THREE.Object3D, normalThreshold = 0.9): TopFacingPatches {
   object.updateMatrixWorld(true);
 
-  const leftPositions: number[] = [];
-  const rightPositions: number[] = [];
+  interface Pt {
+    x: number;
+    y: number;
+    z: number;
+  }
+  const leftPts: Pt[] = [];
+  const rightPts: Pt[] = [];
 
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
@@ -106,44 +122,96 @@ export function extractTopFacingPatches(object: THREE.Object3D, normalThreshold 
       normal.normalize();
       if (normal.y < normalThreshold) continue;
 
-      const centroidX = (a.x + b.x + c.x) / 3;
-      const bucket = centroidX < 0 ? leftPositions : rightPositions;
-      bucket.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      // Spine-straddling guard: reject any triangle whose vertices aren't
+      // all on the same side of x=0, so left/right patches can never overlap.
+      const signA = Math.sign(a.x);
+      const signB = Math.sign(b.x);
+      const signC = Math.sign(c.x);
+      if (signA !== signB || signA !== signC) continue;
+
+      const bucket = signA < 0 ? leftPts : rightPts;
+      bucket.push({ x: a.x, y: a.y, z: a.z }, { x: b.x, y: b.y, z: b.z }, { x: c.x, y: c.y, z: c.z });
     }
   });
 
-  function buildGeometry(positions: number[]): THREE.BufferGeometry | null {
-    if (positions.length === 0) return null;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  function buildGrid(points: Pt[]): THREE.BufferGeometry | null {
+    if (points.length < 3) {
+      return null;
+    }
 
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
     let maxZ = -Infinity;
-    for (let i = 0; i < positions.length; i += 3) {
-      const x = positions[i];
-      const z = positions[i + 2];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
+    for (const p of points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
     }
     const spanX = maxX - minX || 1;
     const spanZ = maxZ - minZ || 1;
-    const uvs: number[] = [];
-    for (let i = 0; i < positions.length; i += 3) {
-      // V is flipped: the raw (z-minZ)/spanZ mapping put the canvas's "top" on
-      // the far/wall-side Z extreme, so the rendered handwriting read facing
-      // away from the camera (toward the wall) instead of toward the user.
-      uvs.push((positions[i] - minX) / spanX, 1 - (positions[i + 2] - minZ) / spanZ);
+
+    // Inverse-distance-weighted height at (x,z): blends the real nearby
+    // sample points instead of forcing a single flat plane through a surface
+    // that's actually curved (see the function doc comment above for why).
+    // Squared distance in the x/z plane only — height is what we're solving
+    // for, not part of the distance metric.
+    function idwHeight(x: number, z: number): number {
+      let weightSum = 0;
+      let ySum = 0;
+      for (const p of points) {
+        const dx = x - p.x;
+        const dz = z - p.z;
+        const distSq = dx * dx + dz * dz;
+        const weight = 1 / (distSq + 1e-6);
+        weightSum += weight;
+        ySum += weight * p.y;
+      }
+      return ySum / weightSum;
     }
+
+    const segsX = 10;
+    const segsZ = 14;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    for (let j = 0; j <= segsZ; j++) {
+      const v = j / segsZ;
+      const z = minZ + v * spanZ;
+      for (let i = 0; i <= segsX; i++) {
+        const u = i / segsX;
+        const x = minX + u * spanX;
+        const y = idwHeight(x, z);
+        positions.push(x, y, z);
+        // V is flipped: the raw v mapping put the canvas's "top" on the
+        // far/wall-side Z extreme, so handwriting read facing away from the
+        // camera (toward the wall) instead of toward the user.
+        uvs.push(u, 1 - v);
+      }
+    }
+    const indices: number[] = [];
+    const rowLen = segsX + 1;
+    for (let j = 0; j < segsZ; j++) {
+      for (let i = 0; i < segsX; i++) {
+        const topLeft = j * rowLen + i;
+        const topRight = topLeft + 1;
+        const bottomLeft = topLeft + rowLen;
+        const bottomRight = bottomLeft + 1;
+        // Winding verified by hand for increasing x/z: gives a +Y-facing
+        // normal, matching the camera looking down from above.
+        indices.push(topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight);
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
     geometry.computeVertexNormals();
     return geometry;
   }
 
-  return { left: buildGeometry(leftPositions), right: buildGeometry(rightPositions) };
+  return { left: buildGrid(leftPts), right: buildGrid(rightPts) };
 }
 
 /** Enable shadow casting/receiving and gently tame overly-glossy imported PBR. */

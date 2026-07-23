@@ -85,7 +85,7 @@ function NotebookPageMesh({ geometry, spec }: { geometry: THREE.BufferGeometry; 
         polygonOffsetFactor={-4}
         roughness={0.95}
         metalness={0}
-        side={THREE.FrontSide}
+        side={THREE.DoubleSide}
       />
     </mesh>
   );

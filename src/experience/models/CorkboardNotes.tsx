@@ -91,7 +91,7 @@ const NOTES: NoteConfig[] = [
       doodle: 'chart',
       aspect: 1.0,
     },
-    position: [-0.248, -0.098, 0.024],
+    position: [-0.238, -0.098, 0.024],
     size: [0.089, 0.091],
     rotationZ: 0.07,
   },
