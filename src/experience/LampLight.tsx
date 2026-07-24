@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LAMP_LIGHT } from '@/config/scene.config';
 import { sceneAnim } from '@/state/sceneAnim';
+import { IS_LOW_PERF } from '@/lib/perfTier';
 
 const SPOT_INTENSITY = 4.5;
 
@@ -24,7 +25,18 @@ export function LampLight() {
   }, []);
 
   useFrame(() => {
-    if (spot.current) spot.current.intensity = SPOT_INTENSITY * sceneAnim.roomLight;
+    if (!spot.current) return;
+    spot.current.intensity = SPOT_INTENSITY * sceneAnim.roomLight;
+
+    // Every shadow-casting/receiving object in the scene is static EXCEPT the
+    // laptop lid (see Laptop.tsx's hingePivot, driven by `sceneAnim.lidOpen`)
+    // — so once the lid finishes opening the shadow map never needs to
+    // change again, yet three.js re-renders its full depth pass every single
+    // frame by default regardless. That's pure waste on every frame from
+    // then on, including the S8 zoom/portal dive where render budget is
+    // already tightest. Keep it live only while the lid is actually moving;
+    // freeze it (one last accurate render) the instant it settles.
+    spot.current.shadow.autoUpdate = sceneAnim.lidOpen < 1;
   });
 
   return (
@@ -39,7 +51,7 @@ export function LampLight() {
         decay={2}
         distance={5}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={IS_LOW_PERF ? [1024, 1024] : [2048, 2048]}
         shadow-bias={-0.0006}
         shadow-radius={5}
         shadow-camera-near={0.1}

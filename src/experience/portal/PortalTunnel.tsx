@@ -6,9 +6,13 @@ import * as THREE from 'three';
 import { sceneAnim } from '@/state/sceneAnim';
 import { TUNNEL_AXIS_Y as AXIS_Y, TUNNEL_NEAR as NEAR, TUNNEL_DEPTH as DEPTH } from '@/config/scene.config';
 import { buildGlyphAtlas, createGlyphMaterial, GLYPH_TOKEN_COUNT } from './portalMaterial';
+import { IS_LOW_PERF } from '@/lib/perfTier';
 
-const GLYPHS = 150;
-const SPARKS = 620;
+// Halved on low-spec hardware — this loop (per-instance trig + matrix
+// updates) runs entirely on the CPU every frame for as long as the portal is
+// visible, stacking on top of the GPU cost of the S8 zoom/dive itself.
+const GLYPHS = IS_LOW_PERF ? 75 : 150;
+const SPARKS = IS_LOW_PERF ? 310 : 620;
 
 // Ring extents shared between each field's initial seed AND its recycle
 // reseed (when a particle passes the camera and wraps to the far end) — they

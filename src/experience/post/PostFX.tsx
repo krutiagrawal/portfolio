@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom, ChromaticAberration } from '@react-three/postprocessing';
 import type { ChromaticAberrationEffect } from 'postprocessing';
 import { sceneAnim } from '@/state/sceneAnim';
+import { IS_LOW_PERF } from '@/lib/perfTier';
 
 /**
  * Base grade is a whisper of high-threshold bloom so the lamp bulb (and later
@@ -25,12 +26,12 @@ export function PostFX() {
   });
 
   return (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={IS_LOW_PERF ? 0 : 4}>
       <Bloom
         intensity={0.15}
         luminanceThreshold={0.95}
         luminanceSmoothing={0.2}
-        mipmapBlur
+        mipmapBlur={!IS_LOW_PERF}
       />
       {/* @react-three/postprocessing types this ref as `typeof ChromaticAberrationEffect`
           (the class) instead of an instance — a callback ref sidesteps the mismatch. */}

@@ -13,6 +13,7 @@ import { FadeOverlay } from '@/ui/FadeOverlay';
 import { AudioGate } from '@/ui/AudioGate';
 import { ComingSoon } from '@/ui/ComingSoon';
 import { MuteToggle } from '@/ui/MuteToggle';
+import { IS_LOW_PERF } from '@/lib/perfTier';
 
 const DEV = process.env.NODE_ENV !== 'production';
 
@@ -25,9 +26,9 @@ export function ExperienceRoot() {
     <div className="fixed inset-0 bg-void">
       <Canvas
         shadows={{ type: PCFSoftShadowMap }}
-        dpr={[1, 1.75]}
+        dpr={IS_LOW_PERF ? 1 : [1, 1.75]}
         gl={{
-          antialias: true,
+          antialias: !IS_LOW_PERF,
           toneMapping: ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
           powerPreference: 'high-performance',
