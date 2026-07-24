@@ -157,17 +157,27 @@ export function useSceneTimeline(): void {
         next('S10_COMING_SOON');
         break;
 
-      case 'S10_COMING_SOON':
+      case 'S10_COMING_SOON': {
         // Settle into darkness with a few slow, faint drifting particles.
         // `objectsReveal` fades down alongside `tunnel` — otherwise it'd sit
         // at 1 forever (nothing else ever resets it) and PortalTunnel's
         // `active = max(objectsReveal, tunnel)` would keep everything at
         // full opacity instead of settling to the intended faint drift.
-        tl.to(sceneAnim, { chroma: 0, breathing: 0.6, duration: 2.0 }, 0);
-        tl.to(sceneAnim, { portalForm: 0, duration: 1.5 }, 0);
-        tl.to(sceneAnim, { objectsReveal: 0.12, duration: 2.5, ease: 'power2.out' }, 0);
-        tl.to(sceneAnim, { tunnel: 0.12, duration: 2.5, ease: 'power2.out' }, 0);
+        //
+        // This fade-to-darkness is held off until AFTER the "COMING SOON"
+        // DOM overlay has fully arrived (ComingSoon.tsx's 400ms trigger delay
+        // + globals.css's `.coming-soon-arrival` 3200ms animation = 3600ms
+        // total) — it used to start immediately at t=0, dimming the backdrop
+        // WHILE the text was still flying in, which read as the scene going
+        // dark before the arrival had actually finished. Text lands first,
+        // fully lit; only then does everything else fade out around it.
+        const textSettled = 3.6;
+        tl.to(sceneAnim, { chroma: 0, breathing: 0.6, duration: 2.0 }, textSettled);
+        tl.to(sceneAnim, { portalForm: 0, duration: 1.5 }, textSettled);
+        tl.to(sceneAnim, { objectsReveal: 0.12, duration: 2.5, ease: 'power2.out' }, textSettled);
+        tl.to(sceneAnim, { tunnel: 0.12, duration: 2.5, ease: 'power2.out' }, textSettled);
         break;
+      }
 
       default:
         break;

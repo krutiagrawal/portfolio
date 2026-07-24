@@ -78,6 +78,42 @@ input:focus {
   animation: caret-blink 1.1s steps(1) infinite;
 }
 
+/* "Coming Soon" arrives like one of PortalTunnel's own flying glyphs/sparks —
+   tiny and distant at the same screen-center vanishing point those converge
+   from, approaching the camera at the SAME constant-velocity motion law as
+   `FLIGHT_SPEED` in PortalTunnel.tsx (that system never eases — the "growing"
+   look is purely perspective's 1/distance falloff acting on a flat speed),
+   then decelerating hard into exactly the centered/full-size resting state
+   this element already has (100% below matches the plain, transform-less
+   layout) instead of flying past like the rest of them. The 0%->85% segment
+   is deliberately `linear` so the only source of apparent acceleration is
+   the perspective divide itself, same as the real particles; the hard stop
+   is reserved for the final 15% — the one deliberate difference from every
+   other flying object. */
+@keyframes coming-soon-arrival {
+  0% {
+    opacity: 0;
+    filter: blur(18px);
+    transform: translateZ(-1400px) scale(0.05);
+    animation-timing-function: linear;
+  }
+  85% {
+    opacity: 1;
+    filter: blur(1px);
+    transform: translateZ(-60px) scale(0.958);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); /* hard decel, no overshoot */
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateZ(0) scale(1);
+  }
+}
+
+.coming-soon-arrival {
+  animation: coming-soon-arrival 3200ms both;
+}
+
 /* Laptop OS desktop: search bar "breathing" glow, background dot twinkle, circuit shimmer. */
 @keyframes os-breathe {
   0%,
