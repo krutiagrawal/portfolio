@@ -147,3 +147,12 @@ input:focus {
 .os-search-shell {
   animation: os-breathe 4.6s ease-in-out infinite;
 }
+
+/* Simple Portfolio scroll-reveal baseline — GSAP ScrollTrigger (see
+   src/simple/scrollAnim.ts) animates these to their resting state on scroll.
+   Class names are only ever used under /simple, so this can't affect the
+   immersive route. */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(24px);
+}

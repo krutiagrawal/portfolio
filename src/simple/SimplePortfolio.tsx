@@ -1,0 +1,35 @@
+'use client';
+
+import { ThemeProvider } from './theme/ThemeProvider';
+import { ScrollReveal } from './ScrollReveal';
+import { Masthead } from './Masthead';
+import { About } from './About';
+import { FeaturedProjects } from './FeaturedProjects';
+import { OtherProjects } from './OtherProjects';
+import { Experience } from './Experience';
+import { Education } from './Education';
+import { Skills } from './Skills';
+import { Certifications } from './Certifications';
+import { Footer } from './Footer';
+
+export function SimplePortfolio() {
+  return (
+    <ThemeProvider>
+      <Masthead />
+      {/* globals.css sets a global `main { height: 100% }` for the immersive
+          canvas; h-auto (higher specificity) stops it clamping this page's
+          content height, which was pushing the Footer up to overlap it. */}
+      <main className="h-auto">
+        <About />
+        <FeaturedProjects />
+        <OtherProjects />
+        <Experience />
+        <Education />
+        <Skills />
+        <Certifications />
+      </main>
+      <Footer />
+      <ScrollReveal />
+    </ThemeProvider>
+  );
+}

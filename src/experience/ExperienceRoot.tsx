@@ -10,7 +10,6 @@ import { useAudioDirector } from '@/audio/useAudioDirector';
 import { useSceneTimeline } from './rig/useSceneTimeline';
 import { DESK_HEIGHT } from '@/config/scene.config';
 import { FadeOverlay } from '@/ui/FadeOverlay';
-import { AudioGate } from '@/ui/AudioGate';
 import { ComingSoon } from '@/ui/ComingSoon';
 import { MuteToggle } from '@/ui/MuteToggle';
 import { IS_LOW_PERF } from '@/lib/perfTier';
@@ -42,14 +41,13 @@ export function ExperienceRoot() {
       <FadeOverlay />
       <ComingSoon />
       <MuteToggle />
-      <AudioGate />
 
       <Leva hidden={!DEV} collapsed />
     </div>
   );
 }
 
-// Warm the loaders while the gate splash is up so entering the scene is instant.
+// Warm the loaders immediately so entering the scene is instant.
 useGLTF.preload('/models/electronics/laptop.glb');
 useGLTF.preload('/models/room/Adjustable%20Desk.glb');
 useGLTF.preload('/models/room/Chair.glb');

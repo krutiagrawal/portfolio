@@ -3,10 +3,11 @@ import { create } from 'zustand';
 /**
  * The linear cinematic is modelled as an explicit phase machine. Most transitions
  * are time-driven (the GSAP master timeline calls `setPhase`), a few are
- * input-driven (the visitor choosing audio, typing the name, pressing Enter).
+ * input-driven (typing the name, pressing Enter). Sound is unlocked and enabled
+ * by the mode-picker's "Immersive Portfolio" click, one screen upstream of this
+ * store, so the machine itself just starts already-unlocked at S1_FADEIN.
  */
 export const PHASES = [
-  'GATE', // sound-choice splash (also the browser gesture unlock)
   'S1_FADEIN', // fade from black into the room
   'S2_LID_OPEN', // laptop lid opens on its own, boot begins
   'S3_BOOT', // screen powers on, keyboard lights
@@ -29,9 +30,9 @@ export function normalizeName(value: string): string {
 
 interface ExperienceState {
   phase: Phase;
-  /** Visitor opted into sound at the gate. */
+  /** Always true — sound is on by default for the immersive experience. */
   audioEnabled: boolean;
-  /** Runtime mute toggle (independent of the initial opt-in). */
+  /** Runtime mute toggle (independent of `audioEnabled`). */
   muted: boolean;
   /** Whether the audio engine has been unlocked by a user gesture. */
   audioUnlocked: boolean;
@@ -42,8 +43,6 @@ interface ExperienceState {
   atOrAfter: (phase: Phase) => boolean;
 
   setPhase: (phase: Phase) => void;
-  /** Resolve the gate: begin the experience with or without sound. */
-  chooseAudio: (enabled: boolean) => void;
   toggleMute: () => void;
   setTyped: (value: string) => void;
   reset: () => void;
@@ -52,10 +51,10 @@ interface ExperienceState {
 const phaseIndex = (phase: Phase) => PHASES.indexOf(phase);
 
 export const useExperience = create<ExperienceState>((set, get) => ({
-  phase: 'GATE',
-  audioEnabled: false,
+  phase: 'S1_FADEIN',
+  audioEnabled: true,
   muted: false,
-  audioUnlocked: false,
+  audioUnlocked: true,
   typed: '',
 
   isMatch: () => normalizeName(get().typed) === TARGET_NAME,
@@ -63,18 +62,10 @@ export const useExperience = create<ExperienceState>((set, get) => ({
 
   setPhase: (phase) => set({ phase }),
 
-  chooseAudio: (enabled) =>
-    set({
-      audioEnabled: enabled,
-      muted: !enabled,
-      audioUnlocked: true,
-      phase: 'S1_FADEIN',
-    }),
-
   toggleMute: () => set((s) => ({ muted: !s.muted })),
 
   setTyped: (value) => set({ typed: value }),
 
   reset: () =>
-    set({ phase: 'GATE', typed: '', audioEnabled: false, muted: false, audioUnlocked: false }),
+    set({ phase: 'S1_FADEIN', typed: '', audioEnabled: true, muted: false, audioUnlocked: true }),
 }));

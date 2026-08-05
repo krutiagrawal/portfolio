@@ -1,20 +1,5 @@
-'use client';
-
-import dynamic from 'next/dynamic';
-import { useDeviceCapability } from '@/hooks/useDeviceCapability';
-import { DesktopOnlyFallback } from '@/ui/DesktopOnlyFallback';
-
-// The experience is client-only WebGL; never server-render it.
-const ExperienceRoot = dynamic(
-  () => import('@/experience/ExperienceRoot').then((m) => m.ExperienceRoot),
-  { ssr: false },
-);
+import { ModeGate } from '@/ui/ModeGate';
 
 export default function Page() {
-  const device = useDeviceCapability();
-
-  // Hold on a black screen until we know the device (avoids a flash of the wrong UI).
-  if (!device.ready) return <div className="fixed inset-0 bg-void" />;
-  if (!device.capable) return <DesktopOnlyFallback />;
-  return <ExperienceRoot />;
+  return <ModeGate />;
 }

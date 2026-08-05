@@ -4,11 +4,8 @@ import { useExperience } from '@/state/experienceStore';
 
 /** Small, always-available sound toggle once the experience has begun. */
 export function MuteToggle() {
-  const phase = useExperience((s) => s.phase);
   const muted = useExperience((s) => s.muted);
   const toggleMute = useExperience((s) => s.toggleMute);
-
-  if (phase === 'GATE') return null;
 
   return (
     <button
