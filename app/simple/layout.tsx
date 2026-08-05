@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Viewport } from 'next';
-import { Rajdhani, Source_Serif_4 } from 'next/font/google';
+import { Rajdhani, Source_Serif_4, Playfair_Display, Orbitron, Yatra_One } from 'next/font/google';
 import { SCROLL_ROOT_ID } from '@/simple/scrollAnim';
 
 // Override the root layout's zoom-disabled viewport (needed for the fixed 3D
@@ -23,6 +23,32 @@ const sourceSerif = Source_Serif_4({
   display: 'swap',
 });
 
+// Headline face — carries the newspaper masthead/section-heading identity;
+// Source Serif stays on body copy so long-form text keeps reading comfortably.
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['600', '700', '800', '900'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+// Masthead name treatment: a sci-fi geometric face for the English name...
+const orbitron = Orbitron({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800', '900'],
+  variable: '--font-futuristic',
+  display: 'swap',
+});
+
+// ...and an ornamental Devanagari display face for the Hindi name.
+const yatraOne = Yatra_One({
+  subsets: ['devanagari', 'latin'],
+  weight: '400',
+  variable: '--font-hindi-display',
+  display: 'swap',
+});
+
 // Applies the persisted (or OS-default) theme to <html> before first paint,
 // so light/dark never flashes the wrong way on load.
 const THEME_INIT_SCRIPT = `(function(){try{var k='simple-portfolio-theme';var stored=localStorage.getItem(k);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',dark);}catch(e){}})();`;
@@ -36,7 +62,7 @@ export default function SimpleLayout({ children }: { children: ReactNode }) {
   return (
     <div
       id={SCROLL_ROOT_ID}
-      className={`${rajdhani.variable} ${sourceSerif.variable} fixed inset-0 overflow-y-auto overscroll-y-contain bg-beige font-serif text-brown transition-colors duration-500 dark:bg-brown dark:text-beige`}
+      className={`${rajdhani.variable} ${sourceSerif.variable} ${playfair.variable} ${orbitron.variable} ${yatraOne.variable} paper-texture fixed inset-0 overflow-y-auto overscroll-y-contain bg-beige font-serif text-brown transition-colors duration-500 dark:bg-brown dark:text-beige`}
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       {children}

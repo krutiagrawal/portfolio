@@ -41,17 +41,18 @@ export function FeaturedProjects() {
     <section id="projects" className="w-full px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
       <SectionHeading kicker="Featured Work" title="Projects" />
 
-      <div className="flex flex-col gap-20 lg:gap-28">
+      <div className="flex flex-col divide-y divide-rust/15 border-t border-rust/15">
         {PROJECTS.map((p, i) => (
           <article
             key={p.name}
-            className="reveal-item grid grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-16"
+            data-reveal-group={`project-${i}`}
+            className="reveal-item grid grid-cols-1 items-center gap-8 py-14 first:pt-8 lg:grid-cols-2 lg:gap-16 lg:py-20"
           >
-            <div className={i % 2 === 1 ? 'lg:order-2' : ''}>
-              <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-rust">
-                {p.role} &middot; {p.year}
+            <div className={`reveal-parallax-text ${i % 2 === 1 ? 'lg:order-2' : ''}`}>
+              <p className="reveal-stamp font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-rust">
+                Exhibit No. {String(i + 1).padStart(2, '0')} &middot; {p.role} &middot; {p.year}
               </p>
-              <h3 className="mt-1 font-rajdhani text-2xl font-bold text-brown dark:text-beige sm:text-3xl">
+              <h3 className="mt-2 font-display text-3xl font-black leading-tight text-brown dark:text-beige sm:text-4xl">
                 {p.name}
               </h3>
               <p className="mt-4 font-serif text-lg leading-relaxed text-brown/85 dark:text-beige/85">

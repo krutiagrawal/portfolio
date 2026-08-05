@@ -11,24 +11,29 @@ import { Education } from './Education';
 import { Skills } from './Skills';
 import { Certifications } from './Certifications';
 import { Footer } from './Footer';
+import { SCROLL_CONTENT_ID } from './scrollAnim';
 
 export function SimplePortfolio() {
   return (
     <ThemeProvider>
-      <Masthead />
-      {/* globals.css sets a global `main { height: 100% }` for the immersive
-          canvas; h-auto (higher specificity) stops it clamping this page's
-          content height, which was pushing the Footer up to overlap it. */}
-      <main className="h-auto">
-        <About />
-        <FeaturedProjects />
-        <OtherProjects />
-        <Experience />
-        <Education />
-        <Skills />
-        <Certifications />
-      </main>
-      <Footer />
+      {/* Lenis observes this element's size (via ResizeObserver) to recompute
+          scroll bounds as content changes — e.g. web fonts finishing load. */}
+      <div id={SCROLL_CONTENT_ID}>
+        <Masthead />
+        {/* globals.css sets a global `main { height: 100% }` for the immersive
+            canvas; h-auto (higher specificity) stops it clamping this page's
+            content height, which was pushing the Footer up to overlap it. */}
+        <main className="h-auto">
+          <About />
+          <FeaturedProjects />
+          <OtherProjects />
+          <Experience />
+          <Education />
+          <Skills />
+          <Certifications />
+        </main>
+        <Footer />
+      </div>
       <ScrollReveal />
     </ThemeProvider>
   );

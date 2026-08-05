@@ -1,13 +1,19 @@
 export function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div className="reveal-item mb-10 flex flex-col items-start">
-      <p className="mb-1 font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">
-        {kicker}
-      </p>
-      <h2 className="font-rajdhani text-3xl font-bold uppercase tracking-wide text-brown dark:text-beige sm:text-4xl lg:text-5xl">
-        {title}
+      <div className="mb-3 flex items-center gap-3">
+        <span className="h-px w-8 bg-rust/50" aria-hidden />
+        <p className="reveal-kicker font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">
+          {kicker}
+        </p>
+      </div>
+      <h2 className="font-display text-4xl font-black uppercase tracking-tight text-brown dark:text-beige sm:text-5xl lg:text-6xl">
+        <span className="reveal-title-strike inline-block">{title}</span>
       </h2>
-      <span className="reveal-underline mt-4 block h-[3px] w-20 origin-left scale-x-0 bg-rust sm:w-24" />
+      <div className="mt-4 flex w-20 flex-col gap-[3px] sm:w-24">
+        <span className="reveal-underline h-[3px] w-full origin-left scale-x-0 bg-rust" />
+        <span className="h-px w-full bg-rust/50" />
+      </div>
     </div>
   );
 }

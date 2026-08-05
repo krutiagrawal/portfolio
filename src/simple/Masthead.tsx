@@ -1,7 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSimpleTheme } from './theme/ThemeProvider';
+import { DoubleRule } from './DoubleRule';
+import { PARALLAX, SCROLL_ROOT_ID } from './scrollAnim';
 
 const NAME_EN = 'KRUTI AGRAWAL';
 const NAME_HI = 'कृति अग्रवाल';
@@ -16,24 +20,97 @@ const NAV = [
 
 export function Masthead() {
   const [showHindi, setShowHindi] = useState(false);
+  const [locked, setLocked] = useState(false);
+  // Formatted client-side only — server and browser clocks can disagree on
+  // the calendar date across timezones, so this starts blank to avoid a
+  // hydration mismatch and fills in once mounted.
+  const [dateline, setDateline] = useState('');
 
+  const heroRef = useRef<HTMLElement>(null);
+  const nameWrapRef = useRef<HTMLDivElement>(null);
+
+  // Bilingual crossfade pauses (locked to English) once the hero starts
+  // departing the viewport — see the ScrollTrigger below — so it doesn't
+  // visually fight the parallax/fade-out on the way out.
   useEffect(() => {
+    if (locked) return;
     const id = setInterval(() => setShowHindi((v) => !v), LOOP_MS);
     return () => clearInterval(id);
+  }, [locked]);
+
+  useEffect(() => {
+    if (locked) setShowHindi(false);
+  }, [locked]);
+
+  useEffect(() => {
+    setDateline(
+      new Date().toLocaleDateString('en-IN', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+    );
+  }, []);
+
+  // Local to Masthead (already a client component) because it needs to
+  // mutate this component's own `locked` state — the layered parallax
+  // *transform* itself is driven centrally by ScrollReveal.tsx via the
+  // data-hero-layer attributes below, sharing PARALLAX's timing constants.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.registerPlugin(ScrollTrigger);
+    const scroller = document.getElementById(SCROLL_ROOT_ID) ?? undefined;
+
+    const st = ScrollTrigger.create({
+      trigger: heroRef.current,
+      scroller,
+      start: 'top top',
+      end: '20% top',
+      onLeave: () => {
+        setLocked(true);
+        if (nameWrapRef.current) {
+          gsap.to(nameWrapRef.current, { opacity: 0.35, scale: 0.92, duration: 0.5, ease: 'power2.out' });
+        }
+      },
+      onEnterBack: () => {
+        setLocked(false);
+        if (nameWrapRef.current) {
+          gsap.to(nameWrapRef.current, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' });
+        }
+      },
+    });
+
+    return () => st.kill();
   }, []);
 
   return (
-    <header className="flex min-h-screen w-full flex-col border-b border-rust/25">
-      <div className="flex w-full items-center justify-between px-4 py-5 font-rajdhani text-[0.6rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50 sm:px-8 sm:text-[0.65rem] lg:px-12">
-        <span>Pune, India — Portfolio Edition</span>
-        <ThemeToggle />
+    <header ref={heroRef} data-reveal-hero className="flex min-h-screen w-full flex-col border-b border-rust/25">
+      {/* Utility bar — dateline left, edition mark center, theme toggle right. */}
+      <div
+        data-hero-layer={PARALLAX.heroLayers[0]}
+        className="grid w-full grid-cols-2 items-center gap-2 px-4 py-4 font-rajdhani text-[0.6rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50 sm:grid-cols-3 sm:px-8 sm:text-[0.65rem] lg:px-12"
+      >
+        <span>{dateline}</span>
+        <span className="hidden text-center sm:block">Vol. I &middot; No. 01 &middot; Pune Edition</span>
+        <span className="flex justify-end">
+          <ThemeToggle />
+        </span>
+      </div>
+
+      <div data-hero-layer={PARALLAX.heroLayers[0]} className="px-4 sm:px-8 lg:px-12">
+        <DoubleRule variant="instant" />
       </div>
 
       {/* Name fills the top half of the hero, full viewport width. */}
-      <div className="flex h-[38vh] w-full items-center justify-center px-3 sm:h-[48vh] sm:px-6">
+      <div
+        ref={nameWrapRef}
+        data-hero-layer={PARALLAX.heroLayers[1]}
+        className="flex h-[36vh] w-full items-center justify-center px-3 sm:h-[46vh] sm:px-6"
+      >
         <h1 className="relative h-full w-full" aria-label="Kruti Agrawal">
           <span
-            className="absolute inset-0 flex items-center justify-center text-center font-rajdhani text-[clamp(3.75rem,19vw,13rem)] font-bold leading-[0.85] tracking-[0.01em] text-rust transition-all duration-500"
+            className="absolute inset-0 flex items-center justify-center text-center font-futuristic text-[clamp(2.75rem,15vw,10.5rem)] font-black uppercase leading-[0.85] tracking-[0.02em] text-rust transition-all duration-500"
             style={{
               opacity: showHindi ? 0 : 1,
               transform: showHindi ? 'translateY(-10px)' : 'translateY(0)',
@@ -43,7 +120,7 @@ export function Masthead() {
             {NAME_EN}
           </span>
           <span
-            className="absolute inset-0 flex items-center justify-center text-center font-rajdhani text-[clamp(3.75rem,19vw,13rem)] font-bold leading-[1] text-rust transition-all duration-500"
+            className="absolute inset-0 flex items-center justify-center text-center font-hindi-display text-[clamp(3.75rem,19vw,13rem)] font-normal leading-[1] text-rust transition-all duration-500"
             style={{
               opacity: showHindi ? 1 : 0,
               transform: showHindi ? 'translateY(0)' : 'translateY(10px)',
@@ -55,26 +132,30 @@ export function Masthead() {
         </h1>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-10 text-center sm:px-8 lg:px-12">
+      <div data-hero-layer={PARALLAX.heroLayers[2]} className="px-4 sm:px-8 lg:px-12">
+        <DoubleRule variant="instant" />
+      </div>
+
+      <div
+        data-hero-layer={PARALLAX.heroLayers[2]}
+        className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8 text-center sm:px-8 lg:px-12"
+      >
         <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.4em] text-brown/60 dark:text-beige/60 sm:text-sm">
-          AI Developer
+          AI Developer &middot; Machine Learning &amp; Applied Systems
         </p>
 
-        <div className="flex w-full max-w-xs flex-col items-center gap-1">
-          <div className="h-[3px] w-full bg-rust" />
-          <div className="h-px w-full bg-rust/50" />
-        </div>
-
-        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:gap-x-10">
-          {NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="group relative font-rajdhani text-xs font-semibold uppercase tracking-[0.25em] text-brown/70 transition-colors duration-300 hover:text-rust dark:text-beige/70 dark:hover:text-rust"
-            >
-              {item.label}
-              <span className="absolute -bottom-1 left-0 h-px w-0 bg-rust transition-all duration-300 group-hover:w-full" />
-            </a>
+        <nav className="flex flex-wrap items-center justify-center font-rajdhani text-xs font-semibold uppercase tracking-[0.25em] text-brown/70 dark:text-beige/70 sm:text-sm">
+          {NAV.map((item, i) => (
+            <span key={item.href} className="flex items-center">
+              {i > 0 && <span className="mx-4 h-3 w-px bg-rust/30 sm:mx-6" aria-hidden />}
+              <a
+                href={item.href}
+                className="group relative transition-colors duration-300 hover:text-rust"
+              >
+                {item.label}
+                <span className="absolute -bottom-1 left-0 h-px w-0 bg-rust transition-all duration-300 group-hover:w-full" />
+              </a>
+            </span>
           ))}
         </nav>
       </div>

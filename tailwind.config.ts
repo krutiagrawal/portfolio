@@ -10,6 +10,9 @@ const config: Config = {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         rajdhani: ['var(--font-rajdhani)', 'sans-serif'],
         serif: ['var(--font-serif)', 'ui-serif', 'Georgia', 'serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
+        futuristic: ['var(--font-futuristic)', 'sans-serif'],
+        'hindi-display': ['var(--font-hindi-display)', 'cursive'],
       },
       colors: {
         void: '#050506',

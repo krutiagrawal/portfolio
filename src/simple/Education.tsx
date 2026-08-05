@@ -1,4 +1,5 @@
 import { SectionHeading } from './SectionHeading';
+import { DoubleRule } from './DoubleRule';
 
 const SCHOOLS = [
   {
@@ -19,14 +20,15 @@ export function Education() {
   return (
     <section className="w-full px-4 pb-16 sm:px-8 sm:pb-20 lg:px-12 lg:pb-24">
       <SectionHeading kicker="Academics" title="Education" />
-      <div className="grid grid-cols-1 gap-10 border-t border-rust/15 pt-8 sm:grid-cols-2 lg:gap-16">
+      <DoubleRule />
+      <div className="grid grid-cols-1 gap-10 pt-8 sm:grid-cols-2 lg:gap-16">
         {SCHOOLS.map((s) => (
           <div key={s.org} className="reveal-item">
-            <h3 className="font-rajdhani text-xl font-bold text-brown dark:text-beige">
+            <h3 className="font-display text-xl font-bold text-brown dark:text-beige">
               {s.degree}
             </h3>
             <p className="mt-1 font-serif text-lg text-brown/80 dark:text-beige/80">{s.org}</p>
-            <p className="mt-2 font-rajdhani text-xs uppercase tracking-[0.25em] text-rust">
+            <p className="mt-2 font-mono text-xs uppercase tracking-[0.15em] text-rust">
               {s.dates} &middot; {s.note}
             </p>
           </div>

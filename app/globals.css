@@ -149,10 +149,97 @@ input:focus {
 }
 
 /* Simple Portfolio scroll-reveal baseline — GSAP ScrollTrigger (see
-   src/simple/scrollAnim.ts) animates these to their resting state on scroll.
-   Class names are only ever used under /simple, so this can't affect the
-   immersive route. */
-.reveal-item {
+   src/simple/ScrollReveal.tsx) animates these to their resting state on
+   scroll. Class names are only ever used under /simple, so this can't affect
+   the immersive route.
+
+   Every hidden starting state below is gated behind the `.reveal-ready`
+   ancestor class, which ScrollReveal.tsx adds to the scroll root only after
+   GSAP/ScrollTrigger have registered successfully. Content therefore renders
+   fully visible by default — if JS fails to load/run, or hasn't run yet,
+   nothing is ever stuck invisible. */
+.reveal-ready .reveal-item {
   opacity: 0;
   transform: translateY(24px);
+}
+
+.reveal-ready .reveal-chip {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.reveal-ready .reveal-card {
+  opacity: 0;
+  transform: scale(0.94) rotate(-2deg);
+}
+
+.reveal-ready .reveal-cert,
+.reveal-ready .reveal-bullet {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.reveal-ready .reveal-rule .reveal-rule-bar,
+.reveal-ready .reveal-rule .reveal-rule-hairline {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.reveal-ready .reveal-title-strike {
+  clip-path: inset(0 100% 0 0);
+}
+
+.reveal-ready .reveal-media {
+  clip-path: inset(0 0 0 100%);
+}
+
+.reveal-ready .reveal-stamp {
+  opacity: 0;
+  transform: scale(0.7) rotate(-8deg);
+}
+
+/* Users who ask for reduced motion (or whose browser reports it) get simple
+   visible content with no transform/clip-path choreography — ScrollReveal.tsx
+   also skips Lenis and every scrub/parallax trigger in this case. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item,
+  .reveal-chip,
+  .reveal-card,
+  .reveal-cert,
+  .reveal-bullet,
+  .reveal-underline,
+  .reveal-title-strike,
+  .reveal-media,
+  .reveal-stamp,
+  .reveal-rule .reveal-rule-bar,
+  .reveal-rule .reveal-rule-hairline {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* Newsprint grain — a fixed, ultra-low-opacity SVG turbulence field layered
+   over the Simple Portfolio's scroll surface. Deliberately does NOT touch
+   `position`/`isolation` on .paper-texture itself: that element is also the
+   Tailwind `fixed inset-0 overflow-y-auto` scroll root (app/simple/layout.tsx),
+   and a same-specificity `position` rule declared after `@tailwind utilities`
+   would win the cascade and silently turn `fixed` into `relative`, breaking
+   the independent-scroll trick entirely. The pseudo-element's negative
+   z-index alone is enough to sit behind the (non-positioned, normal-flow)
+   header/main/footer content without repositioning anything. */
+.paper-texture::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dark .paper-texture::before {
+  opacity: 0.08;
+  mix-blend-mode: overlay;
 }
