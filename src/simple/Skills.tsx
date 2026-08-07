@@ -12,7 +12,17 @@ import {
 const CLUSTERS: SkillCluster[] = [
   {
     label: 'Languages & Founda­tions',
-    items: ['Python', 'SQL', 'JavaScript', 'HTML', 'CSS', 'Git', 'Data Structures & Algorithms'],
+    items: [
+      'Python',
+      'JavaScript',
+      'Go',
+      'SQL',
+      'NoSQL',
+      'HTML',
+      'CSS',
+      'Git',
+      'Data Structures & Algorithms',
+    ],
     Illustration: LanguagesIllustration,
   },
   {

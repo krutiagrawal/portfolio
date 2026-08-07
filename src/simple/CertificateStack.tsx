@@ -244,7 +244,7 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span
-                  className={`font-display text-base font-bold leading-tight transition-colors duration-300 sm:text-lg ${
+                  className={`font-display text-lg font-bold leading-tight transition-colors duration-300 sm:text-xl ${
                     i === activeIndex
                       ? 'text-brown dark:text-beige'
                       : 'text-brown/35 group-hover:text-brown/60 dark:text-beige/35 dark:group-hover:text-beige/60'
@@ -307,7 +307,7 @@ function CertificateStaticList({ certs }: { certs: Certificate[] }) {
         <li key={c.name} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
           <div className="flex flex-shrink-0 flex-col gap-1 sm:w-56">
             <span className="font-mono text-xs text-rust/70">{String(i + 1).padStart(2, '0')}</span>
-            <span className="font-display text-lg font-bold text-brown dark:text-beige">{c.name}</span>
+            <span className="font-display text-xl font-bold text-brown dark:text-beige">{c.name}</span>
             <span className="font-serif text-sm text-brown/60 dark:text-beige/60">{c.org}</span>
           </div>
           <div className="aspect-[4/3] w-full max-w-sm border border-rust/40 bg-beige p-2 dark:bg-brown">

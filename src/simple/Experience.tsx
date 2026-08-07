@@ -57,7 +57,7 @@ export function Experience() {
               </h3>
               <p className="font-serif text-brown/70 dark:text-beige/70">{job.org}</p>
             </div>
-            <ul className="space-y-2 font-serif text-lg leading-relaxed text-brown/85 dark:text-beige/85">
+            <ul className="space-y-2 font-serif text-base leading-relaxed text-brown/85 dark:text-beige/85">
               {job.bullets.map((b) => (
                 <li key={b} className="reveal-bullet flex gap-3">
                   <span className="mt-[0.6em] h-1 w-1 shrink-0 bg-rust" aria-hidden />

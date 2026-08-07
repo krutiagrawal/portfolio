@@ -190,8 +190,15 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     // using the exact same per-item motion positionAll already drives.
     const clusterStartAngle: number[] = [];
     let flatIndex = 0;
-    clusters.forEach((cluster) => {
-      clusterStartAngle.push(flatIndex * SKILLS_WHEEL.anglePerItem);
+    clusters.forEach((cluster, clusterIndex) => {
+      // Every other cluster gets its "back" half of the arc filled by the
+      // previous cluster's trailing items streaming past, so centering on
+      // its own first item still reads as a full spread. The very first
+      // cluster has no earlier items to do that, so centering on its first
+      // item would leave half the arc empty — centering on its middle item
+      // instead fills both sides from within the cluster itself.
+      const centerOffset = clusterIndex === 0 ? Math.floor((cluster.items.length - 1) / 2) : 0;
+      clusterStartAngle.push((flatIndex + centerOffset) * SKILLS_WHEEL.anglePerItem);
       flatIndex += cluster.items.length;
     });
 
