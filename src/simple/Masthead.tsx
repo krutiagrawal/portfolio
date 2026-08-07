@@ -3,20 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useSimpleTheme } from './theme/ThemeProvider';
 import { DoubleRule } from './DoubleRule';
 import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID, getActiveLenis } from './scrollAnim';
 
 const NAME_EN = 'KRUTI AGRAWAL';
 const NAME_HI = 'कृति अग्रवाल';
 const LOOP_MS = 2000;
-
-const NAV = [
-  { href: '#about', label: 'About' },
-  { href: '#projects', label: 'Featured Work' },
-  { href: '#experience', label: 'Experience' },
-  { href: '#contact', label: 'Contact' },
-];
 
 // Small safety margin so rounding never lets a glyph graze the edge.
 const FIT_SAFETY = 0.98;
@@ -66,10 +58,6 @@ export function Masthead() {
   // released, so it scrolls away normally with the rest of the header
   // instead of staying stuck to the screen forever).
   const [pinned, setPinned] = useState(true);
-  // Formatted client-side only — server and browser clocks can disagree on
-  // the calendar date across timezones, so this starts blank to avoid a
-  // hydration mismatch and fills in once mounted.
-  const [dateline, setDateline] = useState('');
 
   const heroRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -99,17 +87,6 @@ export function Masthead() {
   useEffect(() => {
     if (locked) setShowHindi(false);
   }, [locked]);
-
-  useEffect(() => {
-    setDateline(
-      new Date().toLocaleDateString('en-IN', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }),
-    );
-  }, []);
 
   // Pins the hero on the very first scroll gesture and captures wheel/touch
   // input while pinned — the page itself stays completely static during
@@ -333,19 +310,7 @@ export function Masthead() {
         <img src="/profile-peek.png" alt="" className="h-full w-auto max-w-full object-contain" draggable={false} />
       </div>
 
-      {/* Utility bar — dateline left, edition mark center, theme toggle right. */}
-      <div
-        data-hero-layer={PARALLAX.heroLayers[0]}
-        className="grid w-full grid-cols-2 items-center gap-2 px-4 py-4 font-rajdhani text-[0.6rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50 sm:grid-cols-3 sm:px-8 sm:text-[0.65rem] lg:px-12"
-      >
-        <span>{dateline}</span>
-        <span className="hidden text-center sm:block">Vol. I &middot; No. 01 &middot; Pune Edition</span>
-        <span className="flex justify-end">
-          <ThemeToggle />
-        </span>
-      </div>
-
-      <div data-hero-layer={PARALLAX.heroLayers[0]} className="px-4 sm:px-8 lg:px-12">
+      <div data-hero-layer={PARALLAX.heroLayers[0]} className="px-4 pt-4 sm:px-8 lg:px-12">
         <DoubleRule variant="instant" />
       </div>
 
@@ -403,56 +368,7 @@ export function Masthead() {
         <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.4em] text-brown/60 dark:text-beige/60 sm:text-sm">
           AI Developer &middot; Machine Learning &amp; Applied Systems
         </p>
-
-        <nav className="flex flex-wrap items-center justify-center font-rajdhani text-xs font-semibold uppercase tracking-[0.25em] text-brown/70 dark:text-beige/70 sm:text-sm">
-          {NAV.map((item, i) => (
-            <span key={item.href} className="flex items-center">
-              {i > 0 && <span className="mx-4 h-3 w-px bg-rust/30 sm:mx-6" aria-hidden />}
-              <a
-                href={item.href}
-                className="group relative transition-colors duration-300 hover:text-rust"
-              >
-                {item.label}
-                <span className="absolute -bottom-1 left-0 h-px w-0 bg-rust transition-all duration-300 group-hover:w-full" />
-              </a>
-            </span>
-          ))}
-        </nav>
       </div>
     </header>
-  );
-}
-
-function ThemeToggle() {
-  const { theme, toggle } = useSimpleTheme();
-  const isDark = theme === 'dark';
-
-  return (
-    <button
-      onClick={toggle}
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-rust/30 text-rust transition-colors duration-300 hover:border-rust hover:bg-rust/10"
-    >
-      {isDark ? (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="4.5" stroke="currentColor" strokeWidth="1.6" />
-          <path
-            d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      ) : (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
-    </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from './theme/ThemeProvider';
 import { ScrollReveal } from './ScrollReveal';
+import { TopNav } from './TopNav';
 import { Masthead } from './Masthead';
 import { About } from './About';
 import { ProjectsCarousel } from './ProjectsCarousel';
@@ -19,6 +20,7 @@ export function SimplePortfolio() {
       {/* Lenis observes this element's size (via ResizeObserver) to recompute
           scroll bounds as content changes — e.g. web fonts finishing load. */}
       <div id={SCROLL_CONTENT_ID}>
+        <TopNav />
         <Masthead />
         {/* globals.css sets a global `main { height: 100% }` for the immersive
             canvas; h-auto (higher specificity) stops it clamping this page's
