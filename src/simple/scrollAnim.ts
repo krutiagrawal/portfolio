@@ -116,21 +116,23 @@ export const PROJECTS_CAROUSEL = {
 /**
  * Masthead's face-peek — the hero pins on the very first scroll gesture,
  * that one gesture triggers the photo's rise (a fixed animation, not
- * scroll-linked — the page doesn't move while it plays), and once it
- * finishes the pin releases on its own so scrolling continues normally.
- * Re-arms every time the hero is re-entered from below, matching
- * CERTIFICATE_STACK/SKILLS_WHEEL/PROJECTS_CAROUSEL's pin/lock/step/release
- * pattern, just with a single fire-once step instead of cycling items.
+ * scroll-linked — the page doesn't move while it plays). The pin then holds
+ * until a SECOND gesture, which sinks the photo back down (the same
+ * transition, played in reverse), and only once that's finished does the
+ * pin release so scrolling resumes normally. Re-arms every time the hero is
+ * re-entered from below, matching CERTIFICATE_STACK/SKILLS_WHEEL/
+ * PROJECTS_CAROUSEL's pin/lock/step/release pattern, just with two
+ * fire-once steps instead of cycling items.
  */
 export const HERO_FACE_POP = {
-  /** Slow, deliberate rise — this drives a plain CSS `transition`, not a GSAP tween, so `ease` has to be a real CSS timing function (a GSAP token like 'power2.out' is silently invalid CSS, which is exactly what made this snap instantly with zero animation before). */
+  /** Slow, deliberate rise/sink — this drives a plain CSS `transition`, not a GSAP tween, so `ease` has to be a real CSS timing function (a GSAP token like 'power2.out' is silently invalid CSS, which is exactly what made this snap instantly with zero animation before). */
   duration: 1.6,
   ease: 'cubic-bezier(0.16, 1, 0.3, 1)',
-  /** Minimum wheel deltaY (px) before the pop-up fires. */
+  /** Minimum wheel deltaY (px) before the pop-up (or the retract, once armed) fires. */
   wheelThreshold: 30,
-  /** Minimum vertical touch drag (px) before the pop-up fires. */
+  /** Minimum vertical touch drag (px) before the pop-up (or the retract, once armed) fires. */
   touchThreshold: 40,
-  /** Artificial scroll distance GSAP's pin spacer reserves for the hero — release() jumps straight through it once the photo has popped. */
+  /** Artificial scroll distance GSAP's pin spacer reserves for the hero — release() jumps straight through it once the photo has sunk back down. */
   pinDistance: 400,
 } as const;
 

@@ -115,12 +115,14 @@ export function Masthead() {
   // input while pinned — the page itself stays completely static during
   // this. That one gesture triggers the face-peek's rise (a fixed CSS
   // transition, not scroll-linked — scroll distance doesn't drive how far
-  // it's risen), and once that animation has played the pin releases on its
-  // own so scrolling continues normally. Re-arms every time the hero is
-  // re-entered from below, mirroring CertificateStack/SkillsWheel/
-  // ProjectsCarousel's pin/lock/step/release pattern — just a single
-  // fire-once step instead of cycling items. `locked` (React state) also
-  // pauses the EN/HI name crossfade while this plays out.
+  // it's risen); the pin then holds until a SECOND gesture, which sinks the
+  // photo back down (the same transition, playing in reverse), and only
+  // once that's finished does the pin release so scrolling resumes
+  // normally. Re-arms every time the hero is re-entered from below,
+  // mirroring CertificateStack/SkillsWheel/ProjectsCarousel's
+  // pin/lock/step/release pattern — just two fire-once steps instead of
+  // cycling items. `locked` (React state) also pauses the EN/HI name
+  // crossfade while this plays out.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -129,21 +131,39 @@ export function Masthead() {
     if (!section) return;
     const scroller = scrollerEl ?? undefined;
 
-    const state = { locked: false, popped: false, wheelAccum: 0, touchLastY: 0 };
+    const state = {
+      locked: false,
+      popped: false,
+      // Once true, input capture is waiting on the SECOND gesture (which
+      // retracts the photo) instead of the first (which pops it up) —
+      // reuses the same wheelAccum/touchLastY threshold-accumulation below.
+      armed: false,
+      wheelAccum: 0,
+      touchLastY: 0,
+    };
 
+    // Stops trapping input and hands scroll back immediately — called the
+    // instant the second gesture is recognized, not after the retract
+    // animation finishes, so the page resumes scrolling in the same motion
+    // as the photo sinking, not after a dead wait for it to finish.
+    // Deliberately doesn't touch `pinned` — see retract() for why that
+    // switch (position fixed → absolute) is deferred separately.
     function unlock() {
       state.locked = false;
-      setPinned(false);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       getActiveLenis()?.start();
-    }
-
-    function release() {
-      unlock();
       if (scrollerEl && trigger) {
         scrollerEl.scrollTop = trigger.end;
         ScrollTrigger.update();
       }
+    }
+
+    // Ends the pop stage without freeing scroll — the photo stays risen and
+    // input capture re-arms for the SECOND gesture instead, which sinks it
+    // back down again.
+    function armForRetract() {
+      state.armed = true;
+      state.wheelAccum = 0;
     }
 
     function popUp() {
@@ -151,9 +171,31 @@ export function Masthead() {
       state.popped = true;
       setLocked(true);
       // Holds the pin (page stays static) for exactly as long as the photo
-      // takes to finish rising, then lets go on its own — no second gesture
-      // needed to "release" it.
-      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, release);
+      // takes to finish rising, then arms for the second gesture instead of
+      // releasing outright — the photo stays up until the user scrolls again.
+      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, armForRetract);
+    }
+
+    // The second gesture: sinks the photo back down (same CSS transition as
+    // the pop, just playing in reverse — `locked` flipping back to false
+    // drives the transform back to translateY(100%)) WHILE simultaneously
+    // handing scroll back via unlock(), so the page scrolls concurrently
+    // with the sink instead of waiting for it to finish first. `pinned`
+    // (position fixed → absolute) only flips once the sink has actually
+    // finished — staying `fixed` (viewport-anchored) for the whole
+    // transition keeps the motion clean even while the page is scrolling
+    // underneath it at the same time; switching mid-flight would relocate
+    // its anchor (viewport vs. the header's own box) right as the page is
+    // also moving, causing a visible jump.
+    function retract() {
+      setLocked(false);
+      unlock();
+      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, () => {
+        // Guards against the hero being re-entered (onEnterBack re-locks,
+        // pinned=true) before this fires — don't stomp that with a stale
+        // pinned=false from a sink that's no longer the current one.
+        if (!state.locked) setPinned(false);
+      });
     }
 
     // `stopPropagation()` alone doesn't stop Lenis's own wheel listener —
@@ -173,6 +215,12 @@ export function Masthead() {
       e.preventDefault();
       e.stopImmediatePropagation();
       pinScrollStill();
+      if (state.armed) {
+        state.wheelAccum += e.deltaY;
+        if (state.wheelAccum < HERO_FACE_POP.wheelThreshold) return;
+        retract();
+        return;
+      }
       if (state.popped) return;
       state.wheelAccum += e.deltaY;
       if (state.wheelAccum < HERO_FACE_POP.wheelThreshold) return;
@@ -192,6 +240,11 @@ export function Masthead() {
       e.preventDefault();
       e.stopImmediatePropagation();
       pinScrollStill();
+      if (state.armed) {
+        if (delta < HERO_FACE_POP.touchThreshold) return;
+        retract();
+        return;
+      }
       if (state.popped) return;
       if (delta < HERO_FACE_POP.touchThreshold) return;
       popUp();
@@ -204,6 +257,7 @@ export function Masthead() {
     function lock() {
       state.locked = true;
       state.popped = false;
+      state.armed = false;
       state.wheelAccum = 0;
       setPinned(true);
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
@@ -252,15 +306,20 @@ export function Masthead() {
           the *actual* viewport bottom, not the header's own computed bottom
           edge (min-h-screen is only a minimum — content overflow or a vh vs.
           real-visible-area mismatch on some browsers could leave a gap
-          between the two). Switches to `absolute` once released so it
-          scrolls away normally with the header afterward instead of staying
-          stuck to the screen. Reduced-motion users just see it settled in
-          place (plain `absolute`), since the scroll effect that would
-          otherwise reveal it never runs for them. Driven by plain `locked`
-          state + a CSS transition rather than GSAP — a percentage-based
-          transform GSAP has to re-parse from computed style (rather than
-          one it set itself) silently loses its percentage intent and the
-          tween no-ops, which is exactly what happened here. */}
+          between the two) — and stays `fixed` for the ENTIRE sink-back-down
+          animation too, even though the page is scrolling underneath it at
+          the same time (retract() hands scroll back immediately, well
+          before the sink finishes), so its viewport-anchored position stays
+          correct throughout. Only switches to `absolute` after the sink has
+          fully finished, so it then scrolls away normally with the header
+          from that point on instead of staying stuck to the screen forever.
+          Reduced-motion users just see it settled in place (plain
+          `absolute`), since the scroll effect that would otherwise reveal it
+          never runs for them. Driven by plain `locked` state + a CSS
+          transition rather than GSAP — a percentage-based transform GSAP has
+          to re-parse from computed style (rather than one it set itself)
+          silently loses its percentage intent and the tween no-ops, which is
+          exactly what happened here. */}
       <div
         aria-hidden="true"
         className="pointer-events-none bottom-0 inset-x-0 mx-auto w-fit h-[54vh] max-w-[92vw] sm:h-[64vh] lg:h-[72vh]"
