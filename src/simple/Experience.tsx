@@ -3,6 +3,19 @@ import { DoubleRule } from './DoubleRule';
 
 const JOBS = [
   {
+    title: 'AI Engineer',
+    org: 'Synthesys Solutions',
+    dates: 'Apr 2025 – Present',
+    bullets: [
+      'Built a multi-lingual support chatbot that answers in plain language by pulling live context from Elasticsearch and reasoning over it with an open-source LLM (Ollama) — packaged as a microservice any website can drop in.',
+      'Automated student support tickets end-to-end: the system reads an incoming ticket, searches a vector database for the closest past answers, and drafts a response back in plain language, logging every exchange to keep improving.',
+      'Built an AI-powered business dashboard that turns a company\'s own stated goals and live data into a ready-made interactive report — the dashboard designs itself around what that business actually tracks, instead of a template someone has to fill in.',
+      'Built an adaptive learning platform that reads a resume, runs a short quiz, and compares the results against real industry benchmarks to surface specific skill gaps and generate a personal learning roadmap.',
+      'Paired a LinkedIn scraper (Playwright/Puppeteer, built to respect LinkedIn\'s own rate limits) with an AI dashboard that scores which of those connections are actually worth following up with.',
+      'Built a multi-tenant B2B SaaS CRM (Go, React, PostgreSQL, MongoDB) where each company gets its own configurable pipeline for tracking leads and deals.',
+    ],
+  },
+  {
     title: 'AI Intern',
     org: 'Corizo, Pune',
     dates: 'Feb 2024 – May 2024',

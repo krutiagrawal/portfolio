@@ -121,9 +121,12 @@ export function ScrollReveal() {
         }
       });
 
-      // --- 6. SectionHeading press-strike + kicker letter-spacing -----------
+      // --- 6. SectionHeading character-wise typing + kicker letter-spacing --
       gsap.utils.toArray<HTMLElement>('.reveal-title-strike').forEach((el) => {
         const kicker = el.closest('.reveal-item')?.querySelector<HTMLElement>('.reveal-kicker') ?? null;
+        const chars = el.querySelectorAll<HTMLElement>('.reveal-char');
+        const caret = el.querySelector<HTMLElement>('.reveal-caret');
+        const typeStart = kicker ? 0.1 : 0;
         const tl = gsap.timeline({ scrollTrigger: { trigger: el, ...trigger() } });
         if (kicker) {
           tl.fromTo(
@@ -133,12 +136,16 @@ export function ScrollReveal() {
             0,
           );
         }
-        tl.fromTo(
-          el,
-          { clipPath: 'inset(0 100% 0 0)' },
-          { clipPath: 'inset(0 0% 0 0)', duration: timing.duration * 0.8, ease: 'power3.inOut' },
-          kicker ? 0.1 : 0,
+        if (caret) tl.set(caret, { opacity: 1 }, typeStart);
+        tl.to(
+          chars,
+          { opacity: 1, duration: 0.01, ease: 'none', stagger: timing.itemStagger },
+          typeStart,
         );
+        if (caret) {
+          tl.to(caret, { opacity: 0, duration: 0.4, repeat: 3, yoyo: true, ease: 'power1.inOut' }, '>-0.05');
+          tl.to(caret, { opacity: 0, duration: 0.3 });
+        }
       });
 
       // --- 7. ProjectMedia curtain wipe --------------------------------------
@@ -171,36 +178,10 @@ export function ScrollReveal() {
         );
       });
 
-      // --- 9 & 10. Scroll-linked (scrub, no pin) parallax --------------------
+      // --- 9. Scroll-linked (scrub, no pin) hero parallax ---------------------
       // Skipped entirely for reduced-motion: this is the "extra" cinematic
       // layer, not core content delivery.
       if (!reduced) {
-        gsap.utils.toArray<HTMLElement>('[data-reveal-group^="project-"]').forEach((article) => {
-          const text = article.querySelector<HTMLElement>('.reveal-parallax-text');
-          const media = article.querySelector<HTMLElement>('.reveal-parallax-media');
-          const scrub = {
-            trigger: article,
-            scroller,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: PARALLAX.scrub,
-          };
-          if (text) {
-            gsap.fromTo(
-              text,
-              { y: PARALLAX.mediaShift },
-              { y: -PARALLAX.mediaShift, ease: 'none', scrollTrigger: scrub },
-            );
-          }
-          if (media) {
-            gsap.fromTo(
-              media,
-              { y: -PARALLAX.mediaShift * 1.4 },
-              { y: PARALLAX.mediaShift * 1.4, ease: 'none', scrollTrigger: scrub },
-            );
-          }
-        });
-
         const hero = document.querySelector<HTMLElement>('[data-reveal-hero]');
         if (hero) {
           hero.querySelectorAll<HTMLElement>('[data-hero-layer]').forEach((layer) => {

@@ -4,7 +4,7 @@ import { ThemeProvider } from './theme/ThemeProvider';
 import { ScrollReveal } from './ScrollReveal';
 import { Masthead } from './Masthead';
 import { About } from './About';
-import { FeaturedProjects } from './FeaturedProjects';
+import { ProjectsCarousel } from './ProjectsCarousel';
 import { OtherProjects } from './OtherProjects';
 import { Experience } from './Experience';
 import { Education } from './Education';
@@ -25,7 +25,7 @@ export function SimplePortfolio() {
             content height, which was pushing the Footer up to overlap it. */}
         <main className="h-auto">
           <About />
-          <FeaturedProjects />
+          <ProjectsCarousel />
           <OtherProjects />
           <Experience />
           <Education />

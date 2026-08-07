@@ -185,8 +185,12 @@ input:focus {
   transform-origin: left;
 }
 
-.reveal-ready .reveal-title-strike {
-  clip-path: inset(0 100% 0 0);
+.reveal-ready .reveal-char {
+  opacity: 0;
+}
+
+.reveal-caret {
+  opacity: 0;
 }
 
 .reveal-ready .reveal-media {
@@ -208,7 +212,7 @@ input:focus {
   .reveal-cert,
   .reveal-bullet,
   .reveal-underline,
-  .reveal-title-strike,
+  .reveal-char,
   .reveal-media,
   .reveal-stamp,
   .reveal-rule .reveal-rule-bar,
@@ -216,6 +220,10 @@ input:focus {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
+  }
+
+  .reveal-caret {
+    display: none !important;
   }
 }
 
@@ -242,4 +250,63 @@ input:focus {
 .dark .paper-texture::before {
   opacity: 0.08;
   mix-blend-mode: overlay;
+}
+
+/* ProjectDialog entrance — backdrop fades in, panel fades/scales in slightly
+   faster and with a touch of overshoot so it reads as arriving, not just
+   appearing. */
+@keyframes dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+}
+
+.dialog-backdrop-in {
+  animation: dialog-backdrop-in 0.2s ease-out both;
+}
+
+.dialog-panel-in {
+  animation: dialog-panel-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop-in,
+  .dialog-panel-in {
+    animation: none !important;
+  }
+}
+
+/* ProjectDialog's scrollable body — a thin rust thumb on a transparent
+   track instead of the default chunky OS scrollbar, in both scrollbar
+   engines. Scoped to this one class rather than styled globally: a themed
+   scrollbar reads as intentional on a small, contained panel like this
+   dialog, but would fight the browser's own chrome if applied to the
+   full-page scroll root. */
+.dialog-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(179, 80, 44, 0.45) transparent;
+}
+
+.dialog-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.dialog-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dialog-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(179, 80, 44, 0.45);
+  border-radius: 999px;
+}
+
+.dialog-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(179, 80, 44, 0.7);
 }

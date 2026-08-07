@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useSimpleTheme } from './theme/ThemeProvider';
 import { DoubleRule } from './DoubleRule';
-import { PARALLAX, SCROLL_ROOT_ID } from './scrollAnim';
+import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID, getActiveLenis } from './scrollAnim';
 
 const NAME_EN = 'KRUTI AGRAWAL';
 const NAME_HI = 'कृति अग्रवाल';
@@ -18,16 +18,74 @@ const NAV = [
   { href: '#contact', label: 'Contact' },
 ];
 
+// Small safety margin so rounding never lets a glyph graze the edge.
+const FIT_SAFETY = 0.98;
+
+// The clamp()-based font-size gets the name *close* to one line, but at
+// narrow widths — or for the wider Hindi glyphs — it can still overflow.
+// This measures the text's natural (nowrap) width against its container
+// on mount, on resize, and once web fonts finish swapping in, and scales
+// it down (never up) so it always renders on a single line.
+function useFitToWidth(containerRef: RefObject<HTMLElement>, textRef: RefObject<HTMLElement>) {
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const text = textRef.current;
+    if (!container || !text) return;
+
+    const fit = () => {
+      const available = container.clientWidth;
+      const natural = text.scrollWidth;
+      if (!available || !natural) return;
+      const next = Math.min(1, (available / natural) * FIT_SAFETY);
+      setScale((prev) => (Math.abs(prev - next) < 0.001 ? prev : next));
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(container);
+    document.fonts?.ready.then(fit).catch(() => {});
+    return () => ro.disconnect();
+  }, [containerRef, textRef]);
+
+  return scale;
+}
+
 export function Masthead() {
   const [showHindi, setShowHindi] = useState(false);
   const [locked, setLocked] = useState(false);
+  // True while the scroll-jack is actively holding the page still (from
+  // mount until release() fires, and again from onEnterBack's re-lock until
+  // the next release). Distinct from `locked`, which also stays true well
+  // after release since the photo is meant to stay popped, not retreat —
+  // this only tracks "is the pin currently engaged," and switches the face
+  // between `position: fixed` (guaranteed flush with the real viewport
+  // bottom while pinned, regardless of whether the header's own computed
+  // height matches the viewport exactly) and `position: absolute` (once
+  // released, so it scrolls away normally with the rest of the header
+  // instead of staying stuck to the screen forever).
+  const [pinned, setPinned] = useState(true);
   // Formatted client-side only — server and browser clocks can disagree on
   // the calendar date across timezones, so this starts blank to avoid a
   // hydration mismatch and fills in once mounted.
   const [dateline, setDateline] = useState('');
 
   const heroRef = useRef<HTMLElement>(null);
-  const nameWrapRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const nameEnRef = useRef<HTMLSpanElement>(null);
+  const nameHiRef = useRef<HTMLSpanElement>(null);
+  const enScale = useFitToWidth(titleRef, nameEnRef);
+  const hiScale = useFitToWidth(titleRef, nameHiRef);
+
+  // Lazy-initialized (not discovered later in an effect) so the face peek's
+  // initial inline transform below can decide up front whether to start
+  // hidden-below-the-fold (motion users, revealed by the scroll effect) or
+  // just plainly visible (reduced-motion users) — content should never be
+  // stuck invisible for someone the scroll-triggered reveal never runs for.
+  const [reducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   // Bilingual crossfade pauses (locked to English) once the hero starts
   // departing the viewport — see the ScrollTrigger below — so it doesn't
@@ -53,39 +111,169 @@ export function Masthead() {
     );
   }, []);
 
-  // Local to Masthead (already a client component) because it needs to
-  // mutate this component's own `locked` state — the layered parallax
-  // *transform* itself is driven centrally by ScrollReveal.tsx via the
-  // data-hero-layer attributes below, sharing PARALLAX's timing constants.
+  // Pins the hero on the very first scroll gesture and captures wheel/touch
+  // input while pinned — the page itself stays completely static during
+  // this. That one gesture triggers the face-peek's rise (a fixed CSS
+  // transition, not scroll-linked — scroll distance doesn't drive how far
+  // it's risen), and once that animation has played the pin releases on its
+  // own so scrolling continues normally. Re-arms every time the hero is
+  // re-entered from below, mirroring CertificateStack/SkillsWheel/
+  // ProjectsCarousel's pin/lock/step/release pattern — just a single
+  // fire-once step instead of cycling items. `locked` (React state) also
+  // pauses the EN/HI name crossfade while this plays out.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     gsap.registerPlugin(ScrollTrigger);
-    const scroller = document.getElementById(SCROLL_ROOT_ID) ?? undefined;
+    const section = heroRef.current;
+    const scrollerEl = document.getElementById(SCROLL_ROOT_ID);
+    if (!section) return;
+    const scroller = scrollerEl ?? undefined;
 
-    const st = ScrollTrigger.create({
-      trigger: heroRef.current,
+    const state = { locked: false, popped: false, wheelAccum: 0, touchLastY: 0 };
+
+    function unlock() {
+      state.locked = false;
+      setPinned(false);
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      getActiveLenis()?.start();
+    }
+
+    function release() {
+      unlock();
+      if (scrollerEl && trigger) {
+        scrollerEl.scrollTop = trigger.end;
+        ScrollTrigger.update();
+      }
+    }
+
+    function popUp() {
+      if (state.popped) return;
+      state.popped = true;
+      setLocked(true);
+      // Holds the pin (page stays static) for exactly as long as the photo
+      // takes to finish rising, then lets go on its own — no second gesture
+      // needed to "release" it.
+      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, release);
+    }
+
+    // `stopPropagation()` alone doesn't stop Lenis's own wheel listener —
+    // Lenis binds to `window` too, and stopPropagation() only blocks OTHER
+    // nodes further along the dispatch path, not sibling listeners on the
+    // very same node. `stopImmediatePropagation()` is what actually keeps
+    // Lenis (registered after this effect, since ScrollReveal mounts later
+    // in the tree) from ever seeing the event. Forcing scrollTop back to 0
+    // on top of that is a belt-and-braces guarantee the page truly never
+    // drifts even a pixel while pinned, regardless of what else might move it.
+    function pinScrollStill() {
+      if (scrollerEl && scrollerEl.scrollTop !== 0) scrollerEl.scrollTop = 0;
+    }
+
+    function onWheel(e: WheelEvent) {
+      if (!state.locked || e.deltaY <= 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      pinScrollStill();
+      if (state.popped) return;
+      state.wheelAccum += e.deltaY;
+      if (state.wheelAccum < HERO_FACE_POP.wheelThreshold) return;
+      popUp();
+    }
+
+    function onTouchStart(e: TouchEvent) {
+      if (!state.locked) return;
+      state.touchLastY = e.touches[0].clientY;
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (!state.locked) return;
+      const y = e.touches[0].clientY;
+      const delta = state.touchLastY - y;
+      if (delta <= 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      pinScrollStill();
+      if (state.popped) return;
+      if (delta < HERO_FACE_POP.touchThreshold) return;
+      popUp();
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+
+    function lock() {
+      state.locked = true;
+      state.popped = false;
+      state.wheelAccum = 0;
+      setPinned(true);
+      if (scrollerEl) scrollerEl.style.touchAction = 'none';
+      getActiveLenis()?.stop();
+    }
+
+    const trigger = ScrollTrigger.create({
+      trigger: section,
       scroller,
+      pin: true,
       start: 'top top',
-      end: '20% top',
-      onLeave: () => {
-        setLocked(true);
-        if (nameWrapRef.current) {
-          gsap.to(nameWrapRef.current, { opacity: 0.35, scale: 0.92, duration: 0.5, ease: 'power2.out' });
-        }
-      },
+      end: '+=' + HERO_FACE_POP.pinDistance,
+      onEnter: lock,
       onEnterBack: () => {
         setLocked(false);
-        if (nameWrapRef.current) {
-          gsap.to(nameWrapRef.current, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' });
-        }
+        lock();
       },
     });
 
-    return () => st.kill();
+    // The hero sits at the very top of the page, so its "start" condition is
+    // already satisfied the instant this trigger is created — there's no
+    // scroll crossing for GSAP to detect, so `onEnter` above never actually
+    // fires for this initial state (it only fires on future transitions
+    // into the zone, e.g. via onEnterBack later). Lock immediately instead
+    // of waiting for a callback that was never going to come.
+    lock();
+
+    return () => {
+      window.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('touchstart', onTouchStart, true);
+      window.removeEventListener('touchmove', onTouchMove, true);
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      trigger.kill();
+    };
   }, []);
 
   return (
-    <header ref={heroRef} data-reveal-hero className="flex min-h-screen w-full flex-col border-b border-rust/25">
+    <header
+      ref={heroRef}
+      data-reveal-hero
+      className="relative flex min-h-screen w-full flex-col overflow-hidden border-b border-rust/25"
+    >
+      {/* A quick "peek" — sits earlier in the DOM than the rest of the hero's
+          (static-positioned) content so those layers paint above it if they
+          ever overlap. `position: fixed` while pinned keeps it flush with
+          the *actual* viewport bottom, not the header's own computed bottom
+          edge (min-h-screen is only a minimum — content overflow or a vh vs.
+          real-visible-area mismatch on some browsers could leave a gap
+          between the two). Switches to `absolute` once released so it
+          scrolls away normally with the header afterward instead of staying
+          stuck to the screen. Reduced-motion users just see it settled in
+          place (plain `absolute`), since the scroll effect that would
+          otherwise reveal it never runs for them. Driven by plain `locked`
+          state + a CSS transition rather than GSAP — a percentage-based
+          transform GSAP has to re-parse from computed style (rather than
+          one it set itself) silently loses its percentage intent and the
+          tween no-ops, which is exactly what happened here. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none bottom-0 inset-x-0 mx-auto w-fit h-[54vh] max-w-[92vw] sm:h-[64vh] lg:h-[72vh]"
+        style={{
+          position: !reducedMotion && pinned ? 'fixed' : 'absolute',
+          transform: `translateY(${reducedMotion || locked ? '0%' : '100%'})`,
+          transition: reducedMotion ? undefined : `transform ${HERO_FACE_POP.duration}s ${HERO_FACE_POP.ease}`,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/profile-peek.png" alt="" className="h-full w-auto max-w-full object-contain" draggable={false} />
+      </div>
+
       {/* Utility bar — dateline left, edition mark center, theme toggle right. */}
       <div
         data-hero-layer={PARALLAX.heroLayers[0]}
@@ -104,30 +292,43 @@ export function Masthead() {
 
       {/* Name fills the top half of the hero, full viewport width. */}
       <div
-        ref={nameWrapRef}
         data-hero-layer={PARALLAX.heroLayers[1]}
         className="flex h-[36vh] w-full items-center justify-center px-3 sm:h-[46vh] sm:px-6"
       >
-        <h1 className="relative h-full w-full" aria-label="Kruti Agrawal">
+        <h1 ref={titleRef} className="relative h-full w-full" aria-label="Kruti Agrawal">
           <span
-            className="absolute inset-0 flex items-center justify-center text-center font-futuristic text-[clamp(2.75rem,15vw,10.5rem)] font-black uppercase leading-[0.85] tracking-[0.02em] text-rust transition-all duration-500"
+            className="absolute inset-0 flex items-center justify-center overflow-hidden transition-all duration-500"
             style={{
               opacity: showHindi ? 0 : 1,
-              transform: showHindi ? 'translateY(-10px)' : 'translateY(0)',
+              transform: `translateY(${showHindi ? -10 : 0}px)`,
             }}
             aria-hidden={showHindi}
           >
-            {NAME_EN}
+            <span style={{ transform: `scale(${enScale})`, display: 'inline-block' }}>
+              <span
+                ref={nameEnRef}
+                className="inline-block whitespace-nowrap text-center font-futuristic text-[clamp(2.75rem,15vw,10.5rem)] font-black uppercase leading-[0.85] tracking-[0.02em] text-rust"
+              >
+                {NAME_EN}
+              </span>
+            </span>
           </span>
           <span
-            className="absolute inset-0 flex items-center justify-center text-center font-hindi-display text-[clamp(3.75rem,19vw,13rem)] font-normal leading-[1] text-rust transition-all duration-500"
+            className="absolute inset-0 flex items-center justify-center overflow-hidden transition-all duration-500"
             style={{
               opacity: showHindi ? 1 : 0,
-              transform: showHindi ? 'translateY(0)' : 'translateY(10px)',
+              transform: `translateY(${showHindi ? 0 : 10}px)`,
             }}
             aria-hidden={!showHindi}
           >
-            {NAME_HI}
+            <span style={{ transform: `scale(${hiScale})`, display: 'inline-block' }}>
+              <span
+                ref={nameHiRef}
+                className="inline-block whitespace-nowrap text-center font-hindi-display text-[clamp(3.75rem,19vw,13rem)] font-normal leading-[1] text-rust"
+              >
+                {NAME_HI}
+              </span>
+            </span>
           </span>
         </h1>
       </div>
@@ -138,7 +339,7 @@ export function Masthead() {
 
       <div
         data-hero-layer={PARALLAX.heroLayers[2]}
-        className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-8 text-center sm:px-8 lg:px-12"
+        className="flex flex-1 flex-col items-center justify-start gap-6 px-4 pb-8 pt-6 text-center sm:px-8 lg:px-12"
       >
         <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.4em] text-brown/60 dark:text-beige/60 sm:text-sm">
           AI Developer &middot; Machine Learning &amp; Applied Systems

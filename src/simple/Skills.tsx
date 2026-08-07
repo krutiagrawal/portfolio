@@ -11,7 +11,7 @@ import {
 
 const CLUSTERS: SkillCluster[] = [
   {
-    label: 'Languages & Foundations',
+    label: 'Languages & Founda­tions',
     items: ['Python', 'SQL', 'JavaScript', 'HTML', 'CSS', 'Git', 'Data Structures & Algorithms'],
     Illustration: LanguagesIllustration,
   },
@@ -45,12 +45,12 @@ const CLUSTERS: SkillCluster[] = [
     Illustration: DeepLearningIllustration,
   },
   {
-    label: 'Data & Visualization',
+    label: 'Data & Visual­ization',
     items: ['Pandas', 'NumPy', 'Scikit-learn', 'Embedding Models', 'Vector Databases', 'Matplotlib', 'Seaborn', 'Plotly'],
     Illustration: DataVizIllustration,
   },
   {
-    label: 'Deployment & Cloud',
+    label: 'Deploy­ment & Cloud',
     items: ['Streamlit', 'Flask', 'FastAPI', 'AWS', 'GCP', 'Azure', 'Docker', 'Kubernetes', 'CI/CD Pipelines'],
     Illustration: DeploymentIllustration,
   },
@@ -65,7 +65,7 @@ export function Skills() {
   return (
     <section className="w-full px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
       <SectionHeading kicker="Toolkit" title="Skills" />
-      <SkillsWheel clusters={CLUSTERS} />
+      <SkillsWheel clusters={CLUSTERS} kicker="Toolkit" title="Skills" />
     </section>
   );
 }
