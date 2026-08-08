@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SCROLL_ROOT_ID, SKILLS_WHEEL, getActiveLenis } from './scrollAnim';
+import { SCROLL_ROOT_ID, SKILLS_WHEEL, STEP_COOLDOWN_MS, getActiveLenis } from './scrollAnim';
+import { SectionHeading } from './SectionHeading';
+import { SKILL_LOGOS, type IconType } from './skillLogos';
 
 export type SkillCluster = {
   label: string;
   items: string[];
-  Illustration: ComponentType<SVGProps<SVGSVGElement>>;
 };
 
 type FlatItem = { text: string; clusterIndex: number };
@@ -28,6 +29,28 @@ const RING_RATIO = 1.35;
 // window's own right edge.
 const EDGE_MARGIN = 6;
 
+// Cluster labels read as "X & Y" ("Deployment & Cloud") or "X, Y & Z" ("Deep
+// Learning, NLP & Vision"). Splitting on the comma and ampersand and
+// stacking each piece on its own line — the ampersand kept as its own line,
+// the comma just a break point — lets each line be short enough to render
+// at a normal, legible size — a single un-split line has to fit the *whole*
+// label's width, which for the longer labels meant shrinking the font far
+// enough to hurt legibility (see the fit-to-width scale in measure()).
+// Labels with neither ("Machine Learning") are left as a single line.
+function splitClusterLabel(label: string): string[] {
+  const lines: string[] = [];
+  for (const part of label.split(',')) {
+    const piece = part.trim();
+    const i = piece.indexOf(' & ');
+    if (i === -1) {
+      lines.push(piece);
+    } else {
+      lines.push(piece.slice(0, i), '&', piece.slice(i + 3));
+    }
+  }
+  return lines;
+}
+
 /**
  * The Skills section centerpiece: a small, static, right-docked semicircle
  * (purely decorative — it doesn't move) beside a wheel of every item across
@@ -46,10 +69,11 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
   );
 
   const sectionRef = useRef<HTMLDivElement>(null);
+  const headingWrapRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
-  const pinnedHeadingRef = useRef<HTMLDivElement>(null);
   const illustrationRefs = useRef<Array<HTMLDivElement | null>>([]);
   const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const labelTextRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -82,6 +106,23 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  // Exposes the heading's own rendered height as a CSS var so the icon
+  // illustration column (which now spans the section's full height instead
+  // of sitting in the leftover space below the heading) can pad itself
+  // clear of it exactly, rather than guessing a fixed offset that's wrong
+  // the moment the heading's height changes across breakpoints or content.
+  useEffect(() => {
+    if (reducedMotion) return;
+    const el = headingWrapRef.current;
+    const section = sectionRef.current;
+    if (!el || !section) return;
+    const setVar = () => section.style.setProperty('--skills-heading-h', `${el.offsetHeight}px`);
+    setVar();
+    const ro = new ResizeObserver(setVar);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [reducedMotion]);
+
   useEffect(() => {
     if (reducedMotion) return;
     const section = sectionRef.current;
@@ -105,16 +146,68 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     let ringR = 400;
     let pivotX = 480;
     let pivotY = 425;
+    // Constant vertical px between adjacent pills' centers — see positionAll
+    // for why this is linear rather than sine-based. Recomputed in measure()
+    // alongside ringR, which it's a fixed multiple of.
+    let verticalStep = 100;
     let lastActiveCluster = -1;
     let currentRotationDeg = 0;
+    // Slightly tighter than pills' natural center-of-the-arc spacing
+    // (ringR * anglePerItemRad, i.e. what the old sine-based layout gave
+    // them right at front-center) — a deliberate, requested trim, not a
+    // collision-avoidance number.
+    const GAP_FACTOR = 0.8;
 
     function measure() {
       const rect = windowEl!.getBoundingClientRect();
       pivotX = rect.width;
       pivotY = rect.height / 2;
-      ringR = rect.width - CHIP_WIDTH / 2 - EDGE_MARGIN;
+      // Width alone isn't enough to size the ring — if the available height
+      // (now whatever's left below the in-flow heading) is tighter than what
+      // the width-derived radius needs, pills at maxAngle land outside
+      // [0, rect.height] and get clipped by this box's overflow-hidden.
+      // Shrinking *only* the ring radius to compensate (an earlier version of
+      // this fix) broke two other things at once: the decorative circle
+      // stayed full-size while the ring shrank inside it (pills crossing
+      // through the circle instead of orbiting outside it), and a smaller
+      // radius at the same fixed angular spacing put adjacent pills closer
+      // together in absolute terms (overlap). The fix is a single uniform
+      // `wheelScale` applied to the ring, the circle, and the pills alike —
+      // everything shrinks together, so the ring-outside-circle relationship
+      // (RING_RATIO) and the pill-to-pill spacing both stay proportionally
+      // identical to the full-size design, just smaller.
+      const idealRingR = rect.width - CHIP_WIDTH / 2 - EDGE_MARGIN;
+      const neededHalfHeight = idealRingR * Math.sin(maxAngleRad) + CHIP_HEIGHT / 2 + EDGE_MARGIN;
+      const availableHalfHeight = rect.height / 2;
+      const wheelScale = Math.max(0.55, Math.min(1, availableHalfHeight / neededHalfHeight));
+      ringR = idealRingR * wheelScale;
+      verticalStep = ringR * anglePerItemRad * GAP_FACTOR;
+      windowEl!.style.setProperty('--wheel-scale', String(wheelScale));
+
+      // Cluster labels vary a lot in length ("Design & CMS" vs "Deep
+      // Learning, NLP & Vision") but all share one fixed-width slot inside
+      // the circle. At a shared font size, longer labels wrapped onto a
+      // second line (or, per the hyphen points already in the label text,
+      // hyphenated mid-word) instead of staying on one line inside the
+      // circle. Measuring each label's natural (nowrap) width against its
+      // slot and scaling it down (never up) keeps every label on one line
+      // regardless of how long it is — the same fit-to-width approach the
+      // Masthead name uses.
+      labelTextRefs.current.forEach((textNode, i) => {
+        const outerNode = labelRefs.current[i];
+        if (!textNode || !outerNode) return;
+        const available = outerNode.clientWidth;
+        const natural = textNode.scrollWidth;
+        if (!available || !natural) return;
+        const fit = Math.min(1, (available / natural) * 0.96);
+        // translate(-50%, -50%) re-centers on the label's own natural
+        // (unscaled) box — see the JSX comment above for why text-align
+        // alone can't do this once the label is wider than its slot.
+        textNode.style.transform = `translate(-50%, -50%) scale(${fit})`;
+      });
     }
     measure();
+    document.fonts?.ready.then(measure).catch(() => {});
 
     function crossfadeTo(clusterIndex: number) {
       if (clusterIndex === lastActiveCluster) return;
@@ -152,23 +245,41 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     // Every item's angle is its fixed slot (i * anglePerItem) offset by the
     // wheel's current rotation — no per-item tween, no rotation transform on
     // the pill itself. Position is the *only* thing that changes, which is
-    // what keeps every pill a plain, level rectangle while it visibly travels
-    // from the bottom of the arc, through front-center, and out the top.
+    // what keeps every pill a plain, level, uniformly-sized rectangle while
+    // it visibly travels from the bottom of the arc, through front-center,
+    // and out the top.
     function positionAll() {
       itemRefs.current.forEach((node, i) => {
         if (!node) return;
-        const rad = i * anglePerItemRad - (currentRotationDeg * Math.PI) / 180;
+        // `offset` is this item's distance from front-center in *item*
+        // units (continuous/fractional mid-tween, not just whole steps).
+        // rad — still angle-based — drives X, for the same curved,
+        // receding-into-depth look the arc always had.
+        const offset = i - currentRotationDeg / SKILLS_WHEEL.anglePerItem;
+        const rad = offset * anglePerItemRad;
         const absRad = Math.abs(rad);
         if (absRad > maxAngleRad + fadeBandRad) {
           node.style.opacity = '0';
           return;
         }
         const x = pivotX - ringR * Math.cos(rad);
-        const y = pivotY + ringR * Math.sin(rad);
+        // Y is linear in `offset`, NOT ringR * sin(rad). Equal angular
+        // spacing does not mean equal *vertical* spacing on a circular arc
+        // — vertical distance between adjacent items is
+        // ringR * (sin θ₂ - sin θ₁), which shrinks the closer θ gets to
+        // ±90° (sine flattening out near its peak). That used to compress
+        // pills together (even overlapping) near the edges of the arc
+        // despite their angles being evenly spaced, which a per-pill scale
+        // taper "fixed" by shrinking edge pills — but that just traded
+        // overlap for pills of visibly different sizes. A constant,
+        // linear step keeps every pill's gap identical (and every pill the
+        // same size) regardless of how far out it's traveled.
+        const y = pivotY + offset * verticalStep;
         const fade = Math.max(0, Math.min(1, (maxAngleRad + fadeBandRad - absRad) / fadeBandRad));
         node.style.left = `${x}px`;
         node.style.top = `${y}px`;
         node.style.opacity = String(fade);
+        node.style.transform = 'translate(-50%, -50%)';
       });
 
       const nearestIndex = Math.max(0, Math.min(flatItems.length - 1, Math.round(currentRotationDeg / SKILLS_WHEEL.anglePerItem)));
@@ -208,7 +319,11 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       locked: false,
       animating: false,
       wheelAccum: 0,
+      touchAccum: 0,
       touchLastY: 0,
+      // Wheel/touch input is ignored (not accumulated) until this timestamp
+      // — see STEP_COOLDOWN_MS.
+      cooldownUntil: 0,
     };
 
     function goTo(clusterIndex: number, opts: { instant?: boolean } = {}) {
@@ -224,10 +339,12 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       // across a 10-item cluster takes proportionally longer than a 6-item
       // one instead of the same items visibly moving faster to fit.
       const distanceDeg = Math.abs(target - rotationState.deg);
+      const duration = Math.max(0.35, distanceDeg / SKILLS_WHEEL.degPerSecond);
       state.animating = true;
+      state.cooldownUntil = performance.now() + duration * 1000 + STEP_COOLDOWN_MS;
       gsap.to(rotationState, {
         deg: target,
-        duration: Math.max(0.35, distanceDeg / SKILLS_WHEEL.degPerSecond),
+        duration,
         ease: SKILLS_WHEEL.ease,
         onUpdate: () => {
           currentRotationDeg = rotationState.deg;
@@ -242,10 +359,19 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     function unlock() {
       state.locked = false;
       if (scrollerEl) scrollerEl.style.touchAction = '';
-      getActiveLenis()?.start();
-      if (pinnedHeadingRef.current) {
-        gsap.to(pinnedHeadingRef.current, { opacity: 0, duration: 0.25, ease: 'power1.out' });
-      }
+      const lenis = getActiveLenis();
+      lenis?.start();
+      // Lenis tracks scroll position itself, independently of the DOM, and
+      // keeps doing so *only* while it's actively running its own raf loop
+      // — while stopped (lock() above calls .stop()), a non-wheel scroll
+      // (a keyboard PageDown, another section's own release() jump) can
+      // move the real scrollTop without Lenis ever finding out. Restarting
+      // it with a stale target then had it visibly snap the page back to
+      // wherever it *thought* it was before being stopped. Re-targeting it
+      // at the current real scrollTop the moment it resumes keeps it
+      // honest regardless of how long it was stopped or what moved the
+      // page in the meantime.
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
     }
 
     // Releasing forward/backward jumps straight through the pin's spacer
@@ -254,13 +380,22 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     function release(edge: 'start' | 'end') {
       unlock();
       if (scrollerEl && trigger) {
-        scrollerEl.scrollTop = edge === 'end' ? trigger.end : trigger.start;
+        const target = edge === 'end' ? trigger.end : trigger.start;
+        // Same reasoning as unlock() above: a raw scrollTop write here is
+        // invisible to Lenis, which would otherwise undo this exact jump on
+        // its very next tick. Routing it through Lenis's own scrollTo keeps
+        // its internal target in sync with the jump instead of fighting it.
+        const lenis = getActiveLenis();
+        if (lenis) {
+          lenis.scrollTo(target, { immediate: true, force: true });
+        } else {
+          scrollerEl.scrollTop = target;
+        }
         ScrollTrigger.update();
       }
     }
 
     function step(direction: 1 | -1) {
-      if (state.animating) return;
       const next = state.activeCluster + direction;
       if (next < 0 || next >= clusters.length) {
         release(direction === 1 ? 'end' : 'start');
@@ -269,16 +404,35 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       goTo(next);
     }
 
+    // Fires the next queued step the instant one is due — called after every
+    // new wheel/touch input *and* again once a step's animation finishes.
+    // Previously, input that arrived mid-animation (a multi-item cluster jump
+    // can take over a second at SKILLS_WHEEL.degPerSecond) was silently
+    // discarded rather than queued, so continuous scrolling — completely
+    // normal behavior — had most of its events dropped. That read as the
+    // page having stopped responding well before reaching the next section.
+    function tryConsumeQueuedInput() {
+      if (state.animating) return;
+      if (Math.abs(state.wheelAccum) >= SKILLS_WHEEL.wheelThreshold) {
+        const direction = state.wheelAccum > 0 ? 1 : -1;
+        state.wheelAccum = 0;
+        step(direction);
+        return;
+      }
+      if (Math.abs(state.touchAccum) >= SKILLS_WHEEL.touchThreshold) {
+        const direction = state.touchAccum > 0 ? 1 : -1;
+        state.touchAccum = 0;
+        step(direction);
+      }
+    }
+
     function onWheel(e: WheelEvent) {
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
+      if (performance.now() < state.cooldownUntil) return;
       state.wheelAccum += e.deltaY;
-      if (Math.abs(state.wheelAccum) < SKILLS_WHEEL.wheelThreshold) return;
-      const direction = state.wheelAccum > 0 ? 1 : -1;
-      state.wheelAccum = 0;
-      step(direction);
+      tryConsumeQueuedInput();
     }
 
     function onTouchStart(e: TouchEvent) {
@@ -290,12 +444,12 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
-      if (Math.abs(delta) < SKILLS_WHEEL.touchThreshold) return;
       state.touchLastY = y;
-      step(delta > 0 ? 1 : -1);
+      if (performance.now() < state.cooldownUntil) return;
+      state.touchAccum += delta;
+      tryConsumeQueuedInput();
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
@@ -305,15 +459,14 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     function lock() {
       state.locked = true;
       state.wheelAccum = 0;
+      state.touchAccum = 0;
+      state.cooldownUntil = 0;
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
       // Intercepting future wheel/touch events isn't enough — Lenis's own
       // inertial glide from momentum already in flight keeps animating
       // scrollTop for a while after the last input, so it has to be halted
       // directly or the section keeps sailing past while "locked".
       getActiveLenis()?.stop();
-      if (pinnedHeadingRef.current) {
-        gsap.to(pinnedHeadingRef.current, { opacity: 1, duration: 0.35, ease: 'power1.out' });
-      }
     }
 
     // A page can end shortly after Skills (short Certifications/Footer
@@ -359,83 +512,144 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
 
   return (
     <div ref={sectionRef} className="relative w-full">
-      <div
-        ref={pinnedHeadingRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start opacity-0 sm:left-8 sm:top-8 lg:left-12 lg:top-10"
-      >
-        <div className="mb-3 flex items-center gap-3">
-          <span className="h-px w-8 bg-rust/50" />
-          <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">{kicker}</p>
+      <div className="relative h-svh w-full" style={{ paddingTop: 'var(--nav-h, 64px)' }}>
+        {/* Constrained to (at most) half the section width and layered on
+            top of the wheel row below instead of sitting above it in its
+            own full-width flex row — a full-width heading pushed the whole
+            wheel row down by its own height, leaving the top-right quarter
+            of the section empty and forcing the circle+pills into only
+            what was left below. Freeing that space lets the circle grow
+            tall enough for its cluster label to actually read at a normal
+            size instead of being shrunk down to fit (see the fit-to-width
+            scale in measure() below) and, on narrow windows, overflowing
+            the circle's own right edge. */}
+        <div ref={headingWrapRef} className="relative z-10 w-full sm:w-1/2">
+          <SectionHeading kicker={kicker} title={title} />
         </div>
-        <h3 className="font-display text-4xl font-black uppercase tracking-tight text-brown dark:text-beige sm:text-5xl lg:text-6xl">
-          {title}
-        </h3>
-        <div className="mt-4 flex w-20 flex-col gap-[3px] sm:w-24">
-          <span className="h-[3px] w-full bg-rust" />
-          <span className="h-px w-full bg-rust/50" />
-        </div>
-      </div>
-      <div className="relative mx-auto h-svh w-[calc(100%+1rem)] -mr-4 sm:w-[calc(100%+2rem)] sm:-mr-8 lg:w-[calc(100%+3rem)] lg:-mr-12">
-        <div className="absolute inset-y-0 left-0 flex w-2/3 items-center justify-center overflow-hidden">
-          {clusters.map((cluster, i) => (
-            <div
-              key={cluster.label}
-              ref={(node) => {
-                illustrationRefs.current[i] = node;
-              }}
-              className="absolute inset-0 flex items-center justify-center px-6"
-              style={{ opacity: i === activeIndex ? 1 : 0 }}
-              aria-hidden={i !== activeIndex}
-            >
-              <cluster.Illustration className="h-2/3 w-2/3 max-w-[360px] text-rust dark:text-rust-light" />
-            </div>
-          ))}
-        </div>
-
-        <div
-          ref={windowRef}
-          className="absolute right-0 top-1/2 -translate-y-1/2 overflow-hidden"
-          style={{ width: `calc(30svh * ${RING_RATIO} + ${CHIP_WIDTH / 2 + EDGE_MARGIN + 20}px)`, height: '100svh' }}
-        >
-          {/* Small, static, purely decorative — the wheel of pills orbits outside it. */}
+        {/* top-* clears the sticky nav bar for the topmost pill — this row
+            used to start at the very top of the section (0px below the
+            nav), and a pill riding near the top of the arc rides right up
+            against that line with no breathing room. */}
+        <div className="absolute inset-x-0 bottom-0 top-6 mx-auto w-[calc(100%+1rem)] -mr-4 sm:top-8 sm:w-[calc(100%+2rem)] sm:-mr-8 lg:w-[calc(100%+3rem)] lg:-mr-12">
+          {/* paddingTop is the heading's own measured height (set as
+              --skills-heading-h below) rather than a guessed value —
+              this row now spans the section's full height (see the
+              heading wrapper above), so without an exact offset here the
+              centered icon grid crept up under the heading. */}
           <div
-            className="absolute right-0 top-1/2 -translate-y-1/2 rounded-l-full border-l-2 border-y-2 border-rust/40 bg-beige/40 shadow-[inset_8px_0_24px_-12px_rgba(179,80,44,0.35)] dark:bg-brown/40"
-            style={{ width: '30svh', height: '60svh' }}
+            className="absolute inset-y-0 left-0 flex w-2/3 items-center justify-center overflow-hidden"
+            style={{ paddingTop: 'var(--skills-heading-h, 0px)' }}
           >
-            {clusters.map((cluster, i) => (
-              <span
-                key={cluster.label}
-                ref={(node) => {
-                  labelRefs.current[i] = node;
-                }}
-                lang="en"
-                className="absolute left-1/2 top-1/2 w-[70%] min-w-0 -translate-x-1/2 -translate-y-1/2 hyphens-auto break-words px-1 text-center font-display font-black uppercase leading-tight tracking-tight text-brown dark:text-beige"
-                style={{ opacity: i === activeIndex ? 1 : 0, fontSize: 'clamp(15px, 3.2svh, 24px)' }}
-              >
-                {cluster.label}
-              </span>
-            ))}
+            {clusters.map((cluster, i) => {
+              const logos = cluster.items
+                .map((item) => ({ item, Icon: SKILL_LOGOS[item] }))
+                .filter((entry): entry is { item: string; Icon: IconType } => Boolean(entry.Icon));
+              return (
+                <div
+                  key={cluster.label}
+                  ref={(node) => {
+                    illustrationRefs.current[i] = node;
+                  }}
+                  // content-center: grid rows default to stretching across
+                  // this box's full height (which now spans the whole
+                  // section — see the heading-wrapper comment above), which
+                  // pushed a short 2-row icon grid's rows far apart. Packing
+                  // rows at the vertical center instead, plus a tighter
+                  // gap-y than gap-x, brings the top row down closer to the
+                  // bottom one.
+                  className="absolute inset-0 grid grid-cols-3 content-center place-items-center gap-x-6 gap-y-10 px-8 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-14 sm:px-12"
+                  style={{ opacity: i === activeIndex ? 1 : 0 }}
+                  aria-hidden={i !== activeIndex}
+                >
+                  {logos.map(({ item, Icon }) => (
+                    <Icon
+                      key={item}
+                      aria-label={item}
+                      className="h-12 w-12 text-rust dark:text-rust-light sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+                    />
+                  ))}
+                </div>
+              );
+            })}
           </div>
 
-          {flatItems.map((flatItem, i) => (
+          <div
+            ref={windowRef}
+            className="absolute right-0 top-1/2 -translate-y-1/2 overflow-hidden"
+            style={{ width: `calc(30svh * ${RING_RATIO} + ${CHIP_WIDTH / 2 + EDGE_MARGIN + 20}px)`, height: '100%' }}
+          >
+            {/* Small, static, purely decorative — the wheel of pills orbits outside it.
+                Sized off --wheel-scale (set in measure()) so it shrinks in lockstep
+                with the ring radius instead of staying full-size while pills orbit
+                through it on short viewports. */}
             <div
-              key={`${flatItem.clusterIndex}-${flatItem.text}`}
-              ref={(node) => {
-                itemRefs.current[i] = node;
-              }}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border border-rust/50 bg-beige px-1 text-center dark:bg-brown"
-              style={{ width: CHIP_WIDTH, height: CHIP_HEIGHT, left: 0, top: 0, opacity: 0 }}
+              className="absolute right-0 top-1/2 -translate-y-1/2 rounded-l-full border-l-2 border-y-2 border-rust/40 bg-beige/40 shadow-[inset_8px_0_24px_-12px_rgba(179,80,44,0.35)] dark:bg-brown/40"
+              style={{ width: 'calc(var(--wheel-scale, 1) * 30svh)', height: 'calc(var(--wheel-scale, 1) * 60svh)' }}
             >
-              <span
-                lang="en"
-                className="w-full min-w-0 hyphens-auto break-words font-rajdhani font-semibold uppercase leading-[1.15] tracking-wide text-brown dark:text-beige"
-                style={{ fontSize: CHIP_FONT }}
-              >
-                {flatItem.text}
-              </span>
+              {clusters.map((cluster, i) => (
+                <span
+                  key={cluster.label}
+                  ref={(node) => {
+                    labelRefs.current[i] = node;
+                  }}
+                  className="absolute left-1/2 top-1/2 w-[70%] min-w-0 -translate-x-1/2 -translate-y-1/2 px-1 font-display font-black uppercase leading-tight tracking-tight text-brown dark:text-beige"
+                  style={{ opacity: i === activeIndex ? 1 : 0, fontSize: 'calc(var(--wheel-scale, 1) * 20px)' }}
+                >
+                  {/* `text-align: center` doesn't help once the natural
+                      (unscaled) text is wider than this box — a browser
+                      centering an over-wide inline box falls back to
+                      start-alignment instead of overflowing symmetrically,
+                      so the label rendered flush against this box's own
+                      left edge and spilled out past the circle (and even
+                      past the viewport) on the right. `left-1/2` +
+                      `translate(-50%, -50%)` (paired with `scale()` in
+                      measure() below) centers on the label's own natural
+                      dimensions instead, which stays correct regardless of
+                      how much wider than its box the text naturally is.
+                      Sized off its widest LINE (not the whole un-split
+                      label — see splitClusterLabel) since the lines stack
+                      instead of running together. */}
+                  <span
+                    ref={(node) => {
+                      labelTextRefs.current[i] = node;
+                    }}
+                    className="absolute left-1/2 top-1/2 flex flex-col items-center"
+                  >
+                    {splitClusterLabel(cluster.label).map((line, li) => (
+                      <span key={li} lang="en" className="whitespace-nowrap">
+                        {line}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              ))}
             </div>
-          ))}
+
+            {flatItems.map((flatItem, i) => (
+              <div
+                key={`${flatItem.clusterIndex}-${flatItem.text}`}
+                ref={(node) => {
+                  itemRefs.current[i] = node;
+                }}
+                className="absolute flex items-center justify-center rounded-md border border-rust/50 bg-beige px-1 text-center dark:bg-brown"
+                style={{
+                  width: `calc(var(--wheel-scale, 1) * ${CHIP_WIDTH}px)`,
+                  height: `calc(var(--wheel-scale, 1) * ${CHIP_HEIGHT}px)`,
+                  left: 0,
+                  top: 0,
+                  opacity: 0,
+                }}
+              >
+                <span
+                  lang="en"
+                  className="w-full min-w-0 hyphens-auto break-words font-rajdhani font-semibold uppercase leading-[1.15] tracking-wide text-brown dark:text-beige"
+                  style={{ fontSize: `calc(var(--wheel-scale, 1) * ${CHIP_FONT}px)` }}
+                >
+                  {flatItem.text}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

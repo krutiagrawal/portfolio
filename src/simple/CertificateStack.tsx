@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SCROLL_ROOT_ID, CERTIFICATE_STACK, getActiveLenis } from './scrollAnim';
+import { SCROLL_ROOT_ID, CERTIFICATE_STACK, STEP_COOLDOWN_MS, getActiveLenis } from './scrollAnim';
+import { SectionHeading } from './SectionHeading';
 
 export type Certificate = { name: string; org: string; src: string; alt: string };
 
@@ -31,7 +32,6 @@ function slotTransform(slot: ReturnType<typeof slotFor>) {
  */
 export function CertificateStack({ certs, kicker, title }: { certs: Certificate[]; kicker: string; title: string }) {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const pinnedHeadingRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const activeIndexRef = useRef(0);
 
@@ -94,49 +94,89 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
     }
     goToRef.current = goTo;
 
-    const state = { locked: false, animating: false, wheelAccum: 0, touchLastY: 0 };
+    // cooldownUntil: wheel/touch input is ignored (not accumulated) until
+    // this timestamp — see STEP_COOLDOWN_MS.
+    const state = { locked: false, animating: false, wheelAccum: 0, touchAccum: 0, touchLastY: 0, cooldownUntil: 0 };
 
     function unlock() {
       state.locked = false;
       if (scrollerEl) scrollerEl.style.touchAction = '';
-      getActiveLenis()?.start();
-      if (pinnedHeadingRef.current) {
-        gsap.to(pinnedHeadingRef.current, { opacity: 0, duration: 0.25, ease: 'power1.out' });
-      }
+      const lenis = getActiveLenis();
+      lenis?.start();
+      // Lenis tracks scroll position itself, independently of the DOM, and
+      // keeps doing so *only* while its own raf loop is actually running —
+      // while stopped (lock() above calls .stop()), a non-wheel scroll (a
+      // keyboard PageDown, another section's own release() jump) can move
+      // the real scrollTop without Lenis ever finding out. Restarting it
+      // with a stale target then had it visibly snap the page back to
+      // wherever it *thought* it was before being stopped. Re-targeting it
+      // at the current real scrollTop the moment it resumes keeps it
+      // honest regardless of how long it was stopped or what moved the
+      // page in the meantime.
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
     }
 
     function release(edge: 'start' | 'end') {
       unlock();
       if (scrollerEl && trigger) {
-        scrollerEl.scrollTop = edge === 'end' ? trigger.end : trigger.start;
+        const target = edge === 'end' ? trigger.end : trigger.start;
+        // Same reasoning as unlock() above: a raw scrollTop write here is
+        // invisible to Lenis, which would otherwise undo this exact jump on
+        // its very next tick.
+        const lenis = getActiveLenis();
+        if (lenis) {
+          lenis.scrollTo(target, { immediate: true, force: true });
+        } else {
+          scrollerEl.scrollTop = target;
+        }
         ScrollTrigger.update();
       }
     }
 
     function step(direction: 1 | -1) {
-      if (state.animating) return;
       const next = activeIndexRef.current + direction;
       if (next < 0 || next >= certs.length) {
         release(direction === 1 ? 'end' : 'start');
         return;
       }
       state.animating = true;
+      state.cooldownUntil = performance.now() + CERTIFICATE_STACK.duration * 1000 + STEP_COOLDOWN_MS;
       goTo(next);
       gsap.delayedCall(CERTIFICATE_STACK.duration, () => {
         state.animating = false;
       });
     }
 
+    // Fires the next queued step the instant one is due — called after every
+    // new wheel/touch input *and* again once a step's animation finishes.
+    // Previously, input that arrived while a step was still animating was
+    // silently discarded (`if (state.animating) return` before accumulating
+    // anything), so continuous scrolling — completely normal behavior — had
+    // most of its events dropped on the floor. That read as the page having
+    // stopped responding well before the next section, let alone this being
+    // the last pinned section before the footer.
+    function tryConsumeQueuedInput() {
+      if (state.animating) return;
+      if (Math.abs(state.wheelAccum) >= CERTIFICATE_STACK.wheelThreshold) {
+        const direction = state.wheelAccum > 0 ? 1 : -1;
+        state.wheelAccum = 0;
+        step(direction);
+        return;
+      }
+      if (Math.abs(state.touchAccum) >= CERTIFICATE_STACK.touchThreshold) {
+        const direction = state.touchAccum > 0 ? 1 : -1;
+        state.touchAccum = 0;
+        step(direction);
+      }
+    }
+
     function onWheel(e: WheelEvent) {
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
+      if (performance.now() < state.cooldownUntil) return;
       state.wheelAccum += e.deltaY;
-      if (Math.abs(state.wheelAccum) < CERTIFICATE_STACK.wheelThreshold) return;
-      const direction = state.wheelAccum > 0 ? 1 : -1;
-      state.wheelAccum = 0;
-      step(direction);
+      tryConsumeQueuedInput();
     }
 
     function onTouchStart(e: TouchEvent) {
@@ -148,12 +188,12 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
-      if (Math.abs(delta) < CERTIFICATE_STACK.touchThreshold) return;
       state.touchLastY = y;
-      step(delta > 0 ? 1 : -1);
+      if (performance.now() < state.cooldownUntil) return;
+      state.touchAccum += delta;
+      tryConsumeQueuedInput();
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
@@ -163,11 +203,10 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
     function lock() {
       state.locked = true;
       state.wheelAccum = 0;
+      state.touchAccum = 0;
+      state.cooldownUntil = 0;
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
       getActiveLenis()?.stop();
-      if (pinnedHeadingRef.current) {
-        gsap.to(pinnedHeadingRef.current, { opacity: 1, duration: 0.35, ease: 'power1.out' });
-      }
     }
 
     const trigger = ScrollTrigger.create({
@@ -208,95 +247,84 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
   return (
     <div ref={sectionRef} className="relative w-full">
       <div
-        ref={pinnedHeadingRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-4 top-4 z-10 flex flex-col items-start opacity-0 sm:left-8 sm:top-8 lg:left-12 lg:top-10"
+        className="flex h-svh w-full flex-col justify-center gap-8"
+        style={{ paddingTop: 'var(--nav-h, 64px)' }}
       >
-        <div className="mb-3 flex items-center gap-3">
-          <span className="h-px w-8 bg-rust/50" />
-          <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">{kicker}</p>
-        </div>
-        <h3 className="font-display text-4xl font-black uppercase tracking-tight text-brown dark:text-beige sm:text-5xl lg:text-6xl">
-          {title}
-        </h3>
-        <div className="mt-4 flex w-20 flex-col gap-[3px] sm:w-24">
-          <span className="h-[3px] w-full bg-rust" />
-          <span className="h-px w-full bg-rust/50" />
-        </div>
-      </div>
+        <SectionHeading kicker={kicker} title={title} />
 
-      <div className="flex h-svh w-full items-center gap-6 sm:gap-10 lg:gap-16">
-        {/* Vertical index — the folder's table of contents. Clicking a row jumps the stack straight to that card. */}
-        <ol className="flex w-32 flex-shrink-0 flex-col gap-8 sm:w-48 lg:w-64">
-          {certs.map((c, i) => (
-            <li key={c.name}>
-              <button
-                type="button"
-                onClick={() => goToRef.current?.(i)}
-                className="group flex flex-col items-start gap-1 text-left"
-                aria-current={i === activeIndex}
-              >
-                <span
-                  className={`font-mono text-xs transition-colors duration-300 ${
-                    i === activeIndex ? 'text-rust' : 'text-rust/40 group-hover:text-rust/70'
-                  }`}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={`font-display text-lg font-bold leading-tight transition-colors duration-300 sm:text-xl ${
-                    i === activeIndex
-                      ? 'text-brown dark:text-beige'
-                      : 'text-brown/35 group-hover:text-brown/60 dark:text-beige/35 dark:group-hover:text-beige/60'
-                  }`}
-                >
-                  {c.name}
-                </span>
-                <span
-                  className={`font-serif text-xs transition-colors duration-300 ${
-                    i === activeIndex ? 'text-brown/60 dark:text-beige/60' : 'text-brown/25 dark:text-beige/25'
-                  }`}
-                >
-                  {c.org}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <div className="mx-auto flex w-full max-w-4xl items-center gap-10 sm:gap-16 lg:gap-28">
+            {/* Vertical index — the folder's table of contents. Clicking a row jumps the stack straight to that card. */}
+            <ol className="flex w-32 flex-shrink-0 flex-col gap-8 sm:w-48 lg:w-64">
+              {certs.map((c, i) => (
+                <li key={c.name}>
+                  <button
+                    type="button"
+                    onClick={() => goToRef.current?.(i)}
+                    className="group flex flex-col items-start gap-1 text-left"
+                    aria-current={i === activeIndex}
+                  >
+                    <span
+                      className={`font-mono text-xs transition-colors duration-300 ${
+                        i === activeIndex ? 'text-rust' : 'text-rust/40 group-hover:text-rust/70'
+                      }`}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      className={`font-display text-lg font-bold leading-tight transition-colors duration-300 sm:text-xl ${
+                        i === activeIndex
+                          ? 'text-brown dark:text-beige'
+                          : 'text-brown/35 group-hover:text-brown/60 dark:text-beige/35 dark:group-hover:text-beige/60'
+                      }`}
+                    >
+                      {c.name}
+                    </span>
+                    <span
+                      className={`font-serif text-xs transition-colors duration-300 ${
+                        i === activeIndex ? 'text-brown/60 dark:text-beige/60' : 'text-brown/25 dark:text-beige/25'
+                      }`}
+                    >
+                      {c.org}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
 
-        {/* The stack itself — front card centered, the rest peeking out behind it. */}
-        <div className="relative flex-1" style={{ perspective: 1200 }}>
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-xl">
-            {certs.map((c, i) => {
-              // Resting position (activeIndex 0) computed directly from `i`, not the
-              // `activeIndex` state — this only ever needs to be right for the very
-              // first paint, before GSAP takes over via direct DOM mutation. Deriving
-              // it from state instead would make every step() re-render these divs
-              // with a React-owned style object and stomp the in-flight GSAP tween.
-              const slot = slotFor(i);
-              return (
-                <div
-                  key={c.name}
-                  ref={(node) => {
-                    cardRefs.current[i] = node;
-                  }}
-                  className="absolute inset-0 border border-rust/40 bg-beige p-2 shadow-[0_18px_40px_-12px_rgba(36,26,18,0.35)] dark:bg-brown sm:p-3"
-                  style={{
-                    transformOrigin: '50% 100%',
-                    transform: slotTransform(slot),
-                    opacity: slot.opacity,
-                    zIndex: 30 - i * 10,
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={c.src} alt={c.alt} className="h-full w-full object-cover" draggable={false} />
-                </div>
-              );
-            })}
+            {/* The stack itself — front card centered, the rest peeking out behind it. Flush against the index column (no mx-auto) so the two don't drift apart on wide viewports. */}
+            <div className="relative flex-1" style={{ perspective: 1200 }}>
+              <div className="relative aspect-[4/3] w-full max-w-xl">
+                {certs.map((c, i) => {
+                  // Resting position (activeIndex 0) computed directly from `i`, not the
+                  // `activeIndex` state — this only ever needs to be right for the very
+                  // first paint, before GSAP takes over via direct DOM mutation. Deriving
+                  // it from state instead would make every step() re-render these divs
+                  // with a React-owned style object and stomp the in-flight GSAP tween.
+                  const slot = slotFor(i);
+                  return (
+                    <div
+                      key={c.name}
+                      ref={(node) => {
+                        cardRefs.current[i] = node;
+                      }}
+                      className="absolute inset-0 border border-rust/40 bg-beige p-2 shadow-[0_18px_40px_-12px_rgba(36,26,18,0.35)] dark:bg-brown sm:p-3"
+                      style={{
+                        transformOrigin: '50% 100%',
+                        transform: slotTransform(slot),
+                        opacity: slot.opacity,
+                        zIndex: 30 - i * 10,
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={c.src} alt={c.alt} className="h-full w-full object-cover" draggable={false} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
   );
 }
 

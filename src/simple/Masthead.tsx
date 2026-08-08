@@ -75,18 +75,23 @@ export function Masthead() {
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
-  // Bilingual crossfade pauses (locked to English) once the hero starts
-  // departing the viewport — see the ScrollTrigger below — so it doesn't
-  // visually fight the parallax/fade-out on the way out.
-  useEffect(() => {
-    if (locked) return;
-    const id = setInterval(() => setShowHindi((v) => !v), LOOP_MS);
-    return () => clearInterval(id);
-  }, [locked]);
+  // Bilingual crossfade pauses (locked to English) once the hero actually
+  // starts departing the viewport (the second gesture's retract/scroll, not
+  // the first gesture's pop-up — the name is still front and center then,
+  // with no reason to freeze) — so it doesn't visually fight the
+  // parallax/fade-out on the way out. See `retract()` below for where
+  // `departing` flips true.
+  const [departing, setDeparting] = useState(false);
 
   useEffect(() => {
-    if (locked) setShowHindi(false);
-  }, [locked]);
+    if (departing) return;
+    const id = setInterval(() => setShowHindi((v) => !v), LOOP_MS);
+    return () => clearInterval(id);
+  }, [departing]);
+
+  useEffect(() => {
+    if (departing) setShowHindi(false);
+  }, [departing]);
 
   // Pins the hero on the very first scroll gesture and captures wheel/touch
   // input while pinned — the page itself stays completely static during
@@ -117,7 +122,43 @@ export function Masthead() {
       armed: false,
       wheelAccum: 0,
       touchLastY: 0,
+      // Timestamp of the most recent qualifying wheel/touch input while
+      // locked. Trackpad/mouse momentum from the SAME physical gesture that
+      // triggered popUp() can easily keep firing events past the pop
+      // animation's duration — without this, that leftover momentum gets
+      // mistaken for a deliberate second gesture and immediately retracts
+      // the photo (and jump-scrolls past the hero) in one continuous swipe,
+      // which reads as a glitch rather than two intentional gestures.
+      lastInputAt: 0,
+      // True for one frame around unlock()'s own scrollTop jump. Jumping
+      // straight from the pin's start to its end in a single synchronous
+      // update makes ScrollTrigger spuriously re-fire onEnter (and re-lock)
+      // before the onLeave that actually corresponds to this jump — an
+      // artifact of the instantaneous crossing, not a real backward scroll.
+      // Without this guard that phantom onEnter clobbers the `locked = false`
+      // unlock() just set, so the very next real wheel event gets wrongly
+      // captured and pinned right back to scrollTop 0.
+      suppressPinCallbacks: false,
     };
+
+    // Only allow arming for the retract once input has actually gone quiet
+    // for a beat — not just once the pop animation's timer has elapsed —
+    // so momentum still in flight from the gesture that triggered popUp()
+    // can't immediately satisfy the "second gesture" check. Capped by
+    // `deadline`: a real second gesture keeps producing qualifying wheel
+    // events too, which would otherwise keep resetting `lastInputAt`
+    // forever and never go quiet — trapping scroll input indefinitely
+    // instead of just delaying the arm.
+    const ARM_IDLE_MS = 200;
+    const ARM_MAX_WAIT_MS = 500;
+    function scheduleArm(deadline: number) {
+      const now = performance.now();
+      if (now - state.lastInputAt < ARM_IDLE_MS && now < deadline) {
+        gsap.delayedCall(0.08, () => scheduleArm(deadline));
+        return;
+      }
+      armForRetract();
+    }
 
     // Stops trapping input and hands scroll back immediately — called the
     // instant the second gesture is recognized, not after the retract
@@ -127,12 +168,31 @@ export function Masthead() {
     // switch (position fixed → absolute) is deferred separately.
     function unlock() {
       state.locked = false;
+      state.suppressPinCallbacks = true;
       if (scrollerEl) scrollerEl.style.touchAction = '';
-      getActiveLenis()?.start();
-      if (scrollerEl && trigger) {
-        scrollerEl.scrollTop = trigger.end;
+      const lenis = getActiveLenis();
+      lenis?.start();
+      if (trigger) {
+        // Lenis tracks scroll position itself (targetScroll/animatedScroll),
+        // independently of the DOM — writing scrollTop directly leaves Lenis
+        // unaware of the jump, so its very next raf tick forces the real
+        // scrollTop back to its own stale (pre-lock) target, undoing this
+        // and freezing the page right back at the top. Routing the jump
+        // through Lenis's own scrollTo (immediate, and forced since start()
+        // above may not have taken effect within this same tick yet) keeps
+        // its internal state in sync so it doesn't fight the jump.
+        if (lenis) {
+          lenis.scrollTo(trigger.end, { immediate: true, force: true });
+        } else if (scrollerEl) {
+          scrollerEl.scrollTop = trigger.end;
+        }
         ScrollTrigger.update();
       }
+      // See `suppressPinCallbacks` above — release the guard once the
+      // spurious re-entry cascade from this jump has had a frame to settle.
+      requestAnimationFrame(() => {
+        state.suppressPinCallbacks = false;
+      });
     }
 
     // Ends the pop stage without freeing scroll — the photo stays risen and
@@ -147,10 +207,10 @@ export function Masthead() {
       if (state.popped) return;
       state.popped = true;
       setLocked(true);
-      // Holds the pin (page stays static) for exactly as long as the photo
+      // Holds the pin (page stays static) for at least as long as the photo
       // takes to finish rising, then arms for the second gesture instead of
       // releasing outright — the photo stays up until the user scrolls again.
-      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, armForRetract);
+      gsap.delayedCall(HERO_FACE_POP.duration + 0.05, () => scheduleArm(performance.now() + ARM_MAX_WAIT_MS));
     }
 
     // The second gesture: sinks the photo back down (same CSS transition as
@@ -166,6 +226,7 @@ export function Masthead() {
     // also moving, causing a visible jump.
     function retract() {
       setLocked(false);
+      setDeparting(true);
       unlock();
       gsap.delayedCall(HERO_FACE_POP.duration + 0.05, () => {
         // Guards against the hero being re-entered (onEnterBack re-locks,
@@ -192,6 +253,7 @@ export function Masthead() {
       e.preventDefault();
       e.stopImmediatePropagation();
       pinScrollStill();
+      state.lastInputAt = performance.now();
       if (state.armed) {
         state.wheelAccum += e.deltaY;
         if (state.wheelAccum < HERO_FACE_POP.wheelThreshold) return;
@@ -217,6 +279,7 @@ export function Masthead() {
       e.preventDefault();
       e.stopImmediatePropagation();
       pinScrollStill();
+      state.lastInputAt = performance.now();
       if (state.armed) {
         if (delta < HERO_FACE_POP.touchThreshold) return;
         retract();
@@ -231,6 +294,29 @@ export function Masthead() {
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
 
+    // Returning to this page via the back/forward cache (browser back/
+    // forward, not a fresh navigation) resumes React with whatever gesture
+    // state was frozen at the moment the user navigated away — if the face
+    // had already been popped up, it'd stay popped on return with no new
+    // gesture to justify it, covering the tagline the instant the page
+    // reappears. `pageshow`'s `persisted` flag is exactly how the platform
+    // tells these two cases apart; force the same "not yet interacted with"
+    // reset a fresh mount gets whenever a restore is detected.
+    function onPageShow(e: PageTransitionEvent) {
+      if (!e.persisted) return;
+      state.locked = false;
+      state.popped = false;
+      state.armed = false;
+      state.wheelAccum = 0;
+      state.suppressPinCallbacks = false;
+      setLocked(false);
+      setDeparting(false);
+      setPinned(true);
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      getActiveLenis()?.start();
+    }
+    window.addEventListener('pageshow', onPageShow);
+
     function lock() {
       state.locked = true;
       state.popped = false;
@@ -241,17 +327,71 @@ export function Masthead() {
       getActiveLenis()?.stop();
     }
 
+    // Re-entering from below (scrolling back up into the hero) re-arms the
+    // pop/retract pair so it can replay, but must NOT call Lenis's own
+    // `.stop()` the way the initial `lock()` does: Lenis ignores *all*
+    // further wheel input while stopped, not just the downward direction
+    // this is meant to capture — that previously froze upward scrolling
+    // dead the instant this fired mid-glide, leaving the hero pinned at
+    // whatever half-scrolled position Lenis happened to be at (the name
+    // rendered cropped off the top). Re-targeting Lenis at its own current
+    // position instead just kills the in-flight momentum without touching
+    // its running state, so continuing to scroll up stays live.
+    function rearmOnReentry() {
+      state.locked = true;
+      state.popped = false;
+      state.armed = false;
+      state.wheelAccum = 0;
+      setPinned(true);
+      if (scrollerEl) scrollerEl.style.touchAction = 'none';
+      const lenis = getActiveLenis();
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
+    }
+
+    // Safety net for leaving the hero's pin zone by any means OTHER than
+    // our own wheel/touch-driven retract() — a TopNav anchor link
+    // (`<a href="#projects">`), a keyboard PageDown/End/Space, or a
+    // scrollbar drag all move scrollTop without ever firing a 'wheel' or
+    // 'touchmove' event, so retract()/unlock() (only ever called from
+    // those handlers) never runs. `state.locked` would then stay stuck
+    // true with the wheel/touch capture still globally registered, ready
+    // to hijack the very next real wheel tick anywhere on the page —
+    // snapping scrollTop back to 0 (pinScrollStill()) and popping the
+    // photo over the tagline despite the user never having scrolled the
+    // hero at all. onLeave is GSAP's own scroll-*position*-based callback
+    // (unlike onWheel/onTouchMove, it fires no matter what moved
+    // scrollTop), so it's the one place that can always catch this and
+    // resync — including the normal case, where it's a harmless no-op
+    // since retract() already set state.locked false itself.
+    function syncUnlockedFromExternalScroll() {
+      if (!state.locked) return;
+      state.locked = false;
+      state.popped = false;
+      state.armed = false;
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      getActiveLenis()?.start();
+      setLocked(false);
+      setDeparting(false);
+      setPinned(false);
+    }
+
     const trigger = ScrollTrigger.create({
       trigger: section,
       scroller,
       pin: true,
       start: 'top top',
       end: '+=' + HERO_FACE_POP.pinDistance,
-      onEnter: lock,
-      onEnterBack: () => {
-        setLocked(false);
+      onEnter: () => {
+        if (state.suppressPinCallbacks) return;
         lock();
       },
+      onEnterBack: () => {
+        if (state.suppressPinCallbacks) return;
+        setLocked(false);
+        setDeparting(false);
+        rearmOnReentry();
+      },
+      onLeave: syncUnlockedFromExternalScroll,
     });
 
     // The hero sits at the very top of the page, so its "start" condition is
@@ -259,13 +399,31 @@ export function Masthead() {
     // scroll crossing for GSAP to detect, so `onEnter` above never actually
     // fires for this initial state (it only fires on future transitions
     // into the zone, e.g. via onEnterBack later). Lock immediately instead
-    // of waiting for a callback that was never going to come.
-    lock();
+    // of waiting for a callback that was never going to come — but only if
+    // the scroller is actually still at the top. This effect can also
+    // re-run on a remount (e.g. a dev Fast Refresh of this or a shared
+    // module) while the user has already scrolled well past the hero;
+    // blindly locking then would start capturing wheel/touch input and
+    // forcing scrollTop back to 0 the moment the user's next scroll tick
+    // arrives (see pinScrollStill()), yanking them back up to a hero that
+    // then pops the photo on the following gesture — from the outside that
+    // looks exactly like "the photo is already covering the tagline and I
+    // haven't even scrolled." If we're not at the top, sync to the resting
+    // state a natural scroll-past would have left instead.
+    if ((scrollerEl?.scrollTop ?? 0) < 1) {
+      lock();
+    } else {
+      state.locked = false;
+      state.popped = true;
+      state.armed = false;
+      setPinned(false);
+    }
 
     return () => {
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('pageshow', onPageShow);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();
     };
@@ -365,7 +523,7 @@ export function Masthead() {
         data-hero-layer={PARALLAX.heroLayers[2]}
         className="flex flex-1 flex-col items-center justify-start gap-6 px-4 pb-8 pt-6 text-center sm:px-8 lg:px-12"
       >
-        <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.4em] text-brown/60 dark:text-beige/60 sm:text-sm">
+        <p className="font-rajdhani text-sm font-semibold uppercase tracking-[0.4em] text-brown/60 dark:text-beige/60 sm:text-base">
           AI Developer &middot; Machine Learning &amp; Applied Systems
         </p>
       </div>

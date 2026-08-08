@@ -1,13 +1,4 @@
-import { SectionHeading } from './SectionHeading';
 import { SkillsWheel, type SkillCluster } from './SkillsWheel';
-import {
-  LanguagesIllustration,
-  MachineLearningIllustration,
-  DeepLearningIllustration,
-  DataVizIllustration,
-  DeploymentIllustration,
-  DesignIllustration,
-} from './skillsIllustrations';
 
 const CLUSTERS: SkillCluster[] = [
   {
@@ -23,7 +14,6 @@ const CLUSTERS: SkillCluster[] = [
       'Git',
       'Data Structures & Algorithms',
     ],
-    Illustration: LanguagesIllustration,
   },
   {
     label: 'Machine Learning',
@@ -36,7 +26,6 @@ const CLUSTERS: SkillCluster[] = [
       'RAG',
       'LLM',
     ],
-    Illustration: MachineLearningIllustration,
   },
   {
     label: 'Deep Learning, NLP & Vision',
@@ -52,29 +41,24 @@ const CLUSTERS: SkillCluster[] = [
       'HuggingFace',
       'OpenCV',
     ],
-    Illustration: DeepLearningIllustration,
   },
   {
     label: 'Data & Visual­ization',
     items: ['Pandas', 'NumPy', 'Scikit-learn', 'Embedding Models', 'Vector Databases', 'Matplotlib', 'Seaborn', 'Plotly'],
-    Illustration: DataVizIllustration,
   },
   {
     label: 'Deploy­ment & Cloud',
     items: ['Streamlit', 'Flask', 'FastAPI', 'AWS', 'GCP', 'Azure', 'Docker', 'Kubernetes', 'CI/CD Pipelines'],
-    Illustration: DeploymentIllustration,
   },
   {
     label: 'Design & CMS',
     items: ['Adobe XD', 'Figma', 'WordPress', 'Odoo', 'Shopify', 'Wix'],
-    Illustration: DesignIllustration,
   },
 ];
 
 export function Skills() {
   return (
-    <section className="w-full px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
-      <SectionHeading kicker="Toolkit" title="Skills" />
+    <section id="skills" className="w-full px-4 pt-4 pb-16 sm:px-8 sm:pt-6 sm:pb-20 lg:px-12 lg:pt-8 lg:pb-24">
       <SkillsWheel clusters={CLUSTERS} kicker="Toolkit" title="Skills" />
     </section>
   );

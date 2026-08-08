@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSimpleTheme } from './theme/ThemeProvider';
 import { SCROLL_ROOT_ID } from './scrollAnim';
 
@@ -8,6 +8,8 @@ const NAV = [
   { id: 'about', href: '#about', label: 'About' },
   { id: 'projects', href: '#projects', label: 'Featured Work' },
   { id: 'experience', href: '#experience', label: 'Experience' },
+  { id: 'education', href: '#education', label: 'Education' },
+  { id: 'skills', href: '#skills', label: 'Skills' },
   { id: 'contact', href: '#contact', label: 'Contact' },
 ];
 
@@ -20,8 +22,22 @@ const NAV = [
  * "stays visible the whole page" point of putting it here at all.
  */
 export function TopNav() {
+  const barRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const [dateline, setDateline] = useState('');
+
+  // Exposes the bar's real rendered height (which varies as nav links wrap
+  // to a second line on narrow widths) as a CSS var, so pinned sections can
+  // reserve exactly that much space instead of guessing a fixed number.
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const setVar = () => document.documentElement.style.setProperty('--nav-h', `${el.offsetHeight}px`);
+    setVar();
+    const ro = new ResizeObserver(setVar);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // Client-only for the same reason as Masthead's own dateline: server and
   // browser clocks can disagree on the calendar date across timezones.
@@ -54,16 +70,25 @@ export function TopNav() {
   }, []);
 
   return (
-    <div className="sticky top-0 z-50 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rust/25 bg-beige px-4 py-4 font-rajdhani text-[0.6rem] uppercase tracking-[0.3em] text-brown/50 dark:bg-brown dark:text-beige/50 sm:px-8 sm:text-[0.65rem] lg:px-12">
-      <span className="order-1 hidden sm:block">{dateline}</span>
+    <div
+      ref={barRef}
+      className="sticky top-0 z-50 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 border-b border-rust/25 bg-beige px-4 py-4 font-rajdhani text-[0.8rem] uppercase tracking-[0.3em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:px-8 sm:text-[0.9rem] lg:px-12"
+    >
+      {/* Grid (not flex) so the nav links land dead-center on the whole bar —
+          a flex layout centers them only within the leftover space next to
+          its neighbors, which visibly skews off-center since the dateline is
+          much wider than the theme toggle. Two equal 1fr side columns
+          guarantee the same width on both sides regardless of what (or
+          whether anything) renders in them. */}
+      <span className="hidden justify-self-start sm:block">{dateline}</span>
 
-      <nav className="order-2 flex flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:gap-x-6">
+      <nav className="flex flex-wrap items-center justify-center justify-self-center gap-x-4 gap-y-1 sm:gap-x-6">
         {NAV.map((item) => (
           <a
             key={item.id}
             href={item.href}
             aria-current={active === item.id ? 'true' : undefined}
-            className={`transition-colors duration-300 hover:text-rust ${
+            className={`font-semibold transition-colors duration-300 hover:text-rust ${
               active === item.id ? 'text-rust' : ''
             }`}
           >
@@ -72,7 +97,7 @@ export function TopNav() {
         ))}
       </nav>
 
-      <span className="order-3">
+      <span className="justify-self-end">
         <ThemeToggle />
       </span>
     </div>

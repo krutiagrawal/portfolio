@@ -145,6 +145,18 @@ export const REDUCED_REVEAL = {
   start: REVEAL.start,
 } as const;
 
+/**
+ * After a scroll-jacked step (SkillsWheel cluster jump, CertificateStack/
+ * ProjectsCarousel card step) finishes animating, ignore wheel/touch input
+ * for this long before arming for the next step. Trackpad/mouse-wheel
+ * "momentum" from the SAME physical gesture that triggered the step easily
+ * keeps delivering deltaY events well past the step's own animation
+ * duration; without a quiet buffer, that leftover momentum reads as a
+ * second, distinct gesture and fires an unwanted second step the instant
+ * the first one's animation completes.
+ */
+export const STEP_COOLDOWN_MS = 300;
+
 /** id of the fixed, independently-scrolling wrapper set up in app/simple/layout.tsx. */
 export const SCROLL_ROOT_ID = 'simple-scroll-root';
 
@@ -160,9 +172,15 @@ export const SCROLL_CONTENT_ID = 'simple-scroll-content';
  * halted too. Undefined until ScrollReveal mounts (or forever, under
  * prefers-reduced-motion, where Lenis is never created).
  */
-let activeLenis: { stop: () => void; start: () => void } | undefined;
+type ActiveLenis = {
+  stop: () => void;
+  start: () => void;
+  scrollTo: (target: number, options?: { immediate?: boolean; force?: boolean }) => void;
+};
 
-export function setActiveLenis(lenis: { stop: () => void; start: () => void } | undefined) {
+let activeLenis: ActiveLenis | undefined;
+
+export function setActiveLenis(lenis: ActiveLenis | undefined) {
   activeLenis = lenis;
 }
 

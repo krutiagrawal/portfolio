@@ -22,9 +22,9 @@ export function ProjectMedia({
           a percentage height chain (h-full down through several nested divs) is
           exactly what silently collapsed the phone frame to a sliver before;
           driving everything off an explicit width instead has no such chain. */}
-      <div className="reveal-media flex h-72 w-full items-center justify-center sm:h-80">
+      <div className="reveal-media flex h-80 w-full items-center justify-center sm:h-96">
         {src ? (
-          <Frame className={frame === 'phone' ? 'w-28 sm:w-36' : 'w-full max-w-md'}>
+          <Frame className={frame === 'phone' ? 'w-32 sm:w-44' : 'w-full max-w-lg'}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={label} className="h-auto w-full object-cover" />
           </Frame>

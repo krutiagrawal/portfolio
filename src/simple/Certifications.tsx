@@ -1,4 +1,3 @@
-import { SectionHeading } from './SectionHeading';
 import { CertificateStack, type Certificate } from './CertificateStack';
 
 const CERTS: Certificate[] = [
@@ -25,7 +24,6 @@ const CERTS: Certificate[] = [
 export function Certifications() {
   return (
     <section className="w-full px-4 pb-16 sm:px-8 sm:pb-20 lg:px-12 lg:pb-24">
-      <SectionHeading kicker="Recognition" title="Certifications" />
       <CertificateStack certs={CERTS} kicker="Recognition" title="Certifications" />
     </section>
   );

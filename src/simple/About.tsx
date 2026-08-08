@@ -2,7 +2,7 @@ import { SectionHeading } from './SectionHeading';
 
 export function About() {
   return (
-    <section id="about" className="w-full px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
+    <section id="about" className="w-full px-4 pt-8 pb-16 sm:px-8 sm:pt-10 sm:pb-20 lg:px-12 lg:pt-12 lg:pb-24">
       <SectionHeading kicker="Profile" title="About" />
       <p className="reveal-item mb-6 border-b border-rust/15 pb-6 font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50">
         By Kruti Agrawal &middot; Staff Writer, AI &amp; Applied Systems Desk

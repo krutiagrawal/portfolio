@@ -62,7 +62,7 @@ export default function SimpleLayout({ children }: { children: ReactNode }) {
   return (
     <div
       id={SCROLL_ROOT_ID}
-      className={`${rajdhani.variable} ${sourceSerif.variable} ${playfair.variable} ${audiowide.variable} ${yatraOne.variable} paper-texture fixed inset-0 overflow-y-auto overscroll-y-contain bg-beige font-serif text-brown transition-colors duration-500 dark:bg-brown dark:text-beige`}
+      className={`${rajdhani.variable} ${sourceSerif.variable} ${playfair.variable} ${audiowide.variable} ${yatraOne.variable} paper-texture fixed inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-beige font-serif text-brown transition-colors duration-500 dark:bg-brown dark:text-beige`}
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       {children}

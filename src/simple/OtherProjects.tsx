@@ -15,7 +15,7 @@ const PROJECTS = [
 
 export function OtherProjects() {
   return (
-    <section className="w-full px-4 pb-16 sm:px-8 sm:pb-20 lg:px-12 lg:pb-24">
+    <section className="w-full px-4 pb-4 sm:px-8 sm:pb-5 lg:px-12 lg:pb-6">
       <div className="reveal-item mb-6 flex items-center gap-3">
         <span className="h-px w-8 bg-rust/50" aria-hidden />
         <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">

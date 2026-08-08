@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 
 const inputClasses =
-  'w-full border border-rust/30 bg-transparent px-3 py-2 font-serif text-sm text-brown placeholder:text-brown/40 outline-none transition-colors duration-300 focus:border-rust dark:text-beige dark:placeholder:text-beige/40';
+  'w-full border border-rust/40 bg-beige/70 px-4 py-2.5 font-serif text-sm text-brown placeholder:text-brown/40 outline-none transition-colors duration-300 focus:border-rust focus:ring-1 focus:ring-rust/40 dark:bg-brown/50 dark:text-beige dark:placeholder:text-beige/40';
 
 export function ContactForm() {
   const [name, setName] = useState('');
@@ -64,7 +64,7 @@ export function ContactForm() {
   return (
     <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3 text-left">
       <div className="flex flex-col gap-1">
-        <label htmlFor="contact-name" className="font-rajdhani text-[0.65rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50">
+        <label htmlFor="contact-name" className="font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-brown/70 dark:text-beige/70">
           Name
         </label>
         <input
@@ -81,7 +81,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="contact-email" className="font-rajdhani text-[0.65rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50">
+        <label htmlFor="contact-email" className="font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-brown/70 dark:text-beige/70">
           Email
         </label>
         <input
@@ -98,7 +98,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="contact-message" className="font-rajdhani text-[0.65rem] uppercase tracking-[0.3em] text-brown/50 dark:text-beige/50">
+        <label htmlFor="contact-message" className="font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-brown/70 dark:text-beige/70">
           Message
         </label>
         <textarea
@@ -119,7 +119,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === 'submitting'}
-        className="mt-2 self-start border border-rust px-6 py-2 font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-rust transition-colors duration-300 hover:bg-rust hover:text-beige disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-2 self-start border border-rust bg-rust/5 px-6 py-2 font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-rust transition-colors duration-300 hover:bg-rust hover:text-beige disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === 'submitting' ? 'Sending…' : 'Send message'}
       </button>

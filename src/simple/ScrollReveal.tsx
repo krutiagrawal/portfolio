@@ -51,7 +51,7 @@ export function ScrollReveal() {
       // JS failure never leaves content permanently invisible.
       scrollerEl?.classList.add('reveal-ready');
 
-      const trigger = (start = timing.start) => ({ scroller, start, toggleActions: 'play none none none' as const });
+      const trigger = (start: string = timing.start) => ({ scroller, start, toggleActions: 'play none none none' as const });
 
       // --- 1. Simple one-shot block reveals -------------------------------
       gsap.utils.toArray<HTMLElement>('.reveal-item').forEach((el, i) => {
@@ -61,7 +61,16 @@ export function ScrollReveal() {
           duration: timing.duration,
           delay: (i % 4) * REVEAL.stagger * 0.4,
           ease: timing.ease,
-          scrollTrigger: { trigger: el, ...trigger() },
+          // A `data-reveal-start` override lets a specific block opt out of
+          // the shared 'top 85%' threshold — e.g. the Footer's very last
+          // block (the printed name), which sits inside the final ~100px of
+          // the whole document. At maximum scroll that block's top can
+          // never rise above 85% of the viewport (there just isn't enough
+          // page left below it to scroll further), so the default trigger
+          // condition is structurally unreachable and the block would stay
+          // permanently at its hidden opacity:0 starting state no matter
+          // how far the page is scrolled.
+          scrollTrigger: { trigger: el, ...trigger(el.dataset.revealStart) },
         });
       });
 

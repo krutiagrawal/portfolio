@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SCROLL_ROOT_ID, PROJECTS_CAROUSEL, getActiveLenis } from './scrollAnim';
+import { SCROLL_ROOT_ID, PROJECTS_CAROUSEL, STEP_COOLDOWN_MS, getActiveLenis } from './scrollAnim';
 import { SectionHeading } from './SectionHeading';
 import { ProjectMedia } from './ProjectMedia';
 import { ProjectDialog } from './ProjectDialog';
@@ -162,47 +162,88 @@ export function ProjectsCarousel() {
     gsap.registerPlugin(ScrollTrigger);
     const scroller = scrollerEl ?? undefined;
 
-    const state = { locked: false, animating: false, wheelAccum: 0, touchLastY: 0 };
+    // cooldownUntil: wheel/touch input is ignored (not accumulated) until
+    // this timestamp — see STEP_COOLDOWN_MS.
+    const state = { locked: false, animating: false, wheelAccum: 0, touchAccum: 0, touchLastY: 0, cooldownUntil: 0 };
 
     function unlock() {
       state.locked = false;
       lockedRef.current = false;
       if (scrollerEl) scrollerEl.style.touchAction = '';
-      getActiveLenis()?.start();
+      const lenis = getActiveLenis();
+      lenis?.start();
+      // Lenis tracks scroll position itself, independently of the DOM, and
+      // keeps doing so *only* while its own raf loop is actually running —
+      // while stopped (lock() below calls .stop()), a non-wheel scroll (a
+      // keyboard PageDown, another section's own release() jump) can move
+      // the real scrollTop without Lenis ever finding out. Restarting it
+      // with a stale target then had it visibly snap the page back to
+      // wherever it *thought* it was before being stopped. Re-targeting it
+      // at the current real scrollTop the moment it resumes keeps it
+      // honest regardless of how long it was stopped or what moved the
+      // page in the meantime.
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
     }
 
     function release(edge: 'start' | 'end') {
       unlock();
       if (scrollerEl && trigger) {
-        scrollerEl.scrollTop = edge === 'end' ? trigger.end : trigger.start;
+        const target = edge === 'end' ? trigger.end : trigger.start;
+        // Same reasoning as unlock() above: a raw scrollTop write here is
+        // invisible to Lenis, which would otherwise undo this exact jump on
+        // its very next tick.
+        const lenis = getActiveLenis();
+        if (lenis) {
+          lenis.scrollTo(target, { immediate: true, force: true });
+        } else {
+          scrollerEl.scrollTop = target;
+        }
         ScrollTrigger.update();
       }
     }
 
     function step(direction: 1 | -1) {
-      if (state.animating) return;
       const next = activeIndexRef.current + direction;
       if (next < 0 || next >= PROJECTS.length) {
         release(direction === 1 ? 'end' : 'start');
         return;
       }
       state.animating = true;
+      state.cooldownUntil = performance.now() + PROJECTS_CAROUSEL.duration * 1000 + STEP_COOLDOWN_MS;
       goTo(next);
       gsap.delayedCall(PROJECTS_CAROUSEL.duration, () => {
         state.animating = false;
       });
     }
 
+    // Fires the next queued step the instant one is due — called after every
+    // new wheel/touch input *and* again once a step's animation finishes.
+    // Previously, input that arrived mid-animation was silently discarded
+    // rather than queued, so continuous scrolling — completely normal
+    // behavior — had most of its events dropped, reading as the page having
+    // stopped responding.
+    function tryConsumeQueuedInput() {
+      if (state.animating) return;
+      if (Math.abs(state.wheelAccum) >= PROJECTS_CAROUSEL.wheelThreshold) {
+        const direction = state.wheelAccum > 0 ? 1 : -1;
+        state.wheelAccum = 0;
+        step(direction);
+        return;
+      }
+      if (Math.abs(state.touchAccum) >= PROJECTS_CAROUSEL.touchThreshold) {
+        const direction = state.touchAccum > 0 ? 1 : -1;
+        state.touchAccum = 0;
+        step(direction);
+      }
+    }
+
     function onWheel(e: WheelEvent) {
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
+      if (performance.now() < state.cooldownUntil) return;
       state.wheelAccum += e.deltaY;
-      if (Math.abs(state.wheelAccum) < PROJECTS_CAROUSEL.wheelThreshold) return;
-      const direction = state.wheelAccum > 0 ? 1 : -1;
-      state.wheelAccum = 0;
-      step(direction);
+      tryConsumeQueuedInput();
     }
 
     function onTouchStart(e: TouchEvent) {
@@ -214,12 +255,12 @@ export function ProjectsCarousel() {
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (state.animating) return;
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
-      if (Math.abs(delta) < PROJECTS_CAROUSEL.touchThreshold) return;
       state.touchLastY = y;
-      step(delta > 0 ? 1 : -1);
+      if (performance.now() < state.cooldownUntil) return;
+      state.touchAccum += delta;
+      tryConsumeQueuedInput();
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
@@ -231,6 +272,8 @@ export function ProjectsCarousel() {
       state.animating = false;
       lockedRef.current = true;
       state.wheelAccum = 0;
+      state.touchAccum = 0;
+      state.cooldownUntil = 0;
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
       getActiveLenis()?.stop();
     }
@@ -249,7 +292,15 @@ export function ProjectsCarousel() {
         return;
       }
       if (scrollerEl && trigger) {
-        scrollerEl.scrollTop = edge === 'end' ? trigger.start : trigger.end;
+        // Snap back to the SAME edge that was just crossed (staying just
+        // inside the pin range) — not the opposite one. Jumping all the way
+        // across the range here previously overshot past the *other*
+        // boundary in the same tick, so the immediately-following
+        // ScrollTrigger.update() saw scrollTop already past it too, fired
+        // the opposite onLeave/onLeaveBack, which snapped back across again,
+        // and so on — an infinite reentrant loop that crashed with "Maximum
+        // call stack size exceeded".
+        scrollerEl.scrollTop = edge === 'end' ? trigger.end : trigger.start;
         ScrollTrigger.update();
       }
       lock();
@@ -310,7 +361,7 @@ export function ProjectsCarousel() {
   }
 
   return (
-    <section id="projects" className="w-full px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
+    <section id="projects" className="w-full px-4 pt-4 pb-3 sm:px-8 sm:pt-6 sm:pb-4 lg:px-12 lg:pt-8 lg:pb-5">
       {reducedMotion ? (
         <>
           <SectionHeading kicker="Featured Work" title="Projects" />
@@ -318,7 +369,10 @@ export function ProjectsCarousel() {
         </>
       ) : (
         <div ref={sectionRef} className="relative w-full">
-          <div className="flex h-svh w-full flex-col justify-center">
+          <div
+            className="flex h-svh w-full flex-col justify-center"
+            style={{ paddingTop: 'var(--nav-h, 64px)' }}
+          >
             <SectionHeading kicker="Featured Work" title="Projects" />
 
             <div className="mb-8 flex flex-wrap gap-3" role="tablist" aria-label="Select a featured project">
