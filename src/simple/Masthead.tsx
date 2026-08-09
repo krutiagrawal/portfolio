@@ -161,6 +161,16 @@ export function Masthead() {
 
     function lock() {
       state.locked = true;
+      // onEnter always represents arriving from above (scrolling down into
+      // a fresh hero), so the cycle should always restart fully hidden here
+      // — mirroring rearmOnReentry's explicit progress=1 for the opposite
+      // (onEnterBack) direction. Without this, a leftover progress value
+      // from a previous release() (which doesn't clamp progress back to an
+      // edge, only leaves it just shy of the boundary it bailed at) meant
+      // the very next lock could start mid-cycle, a hair-trigger release
+      // and the biggest source of the "stuck" feel reported on mobile.
+      state.progress = 0;
+      applyProgress();
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
       getActiveLenis()?.stop();
     }
@@ -206,16 +216,22 @@ export function Masthead() {
       step(e.deltaY);
     }
 
+    // Tracked unconditionally (not gated on state.locked) so it always
+    // mirrors the finger's real last position. The pin can engage
+    // (onEnter -> lock()) mid-gesture, between one touchmove and the next —
+    // gating this on `locked` left it stuck at its stale previous value
+    // (or the initial 0) for the first touchmove after locking, producing a
+    // huge bogus delta on the very next step() and a phantom scroll-stuck/
+    // wrong-direction jump.
     function onTouchStart(e: TouchEvent) {
-      if (!state.locked) return;
       state.touchLastY = e.touches[0].clientY;
     }
 
     function onTouchMove(e: TouchEvent) {
-      if (!state.locked) return;
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
       state.touchLastY = y;
+      if (!state.locked) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       step(delta);

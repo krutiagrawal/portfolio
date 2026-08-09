@@ -250,18 +250,22 @@ export function ProjectsCarousel() {
       tryConsumeQueuedInput();
     }
 
+    // Tracked unconditionally (not gated on state.locked) so it always
+    // mirrors the finger's real last position — the pin can engage
+    // (onEnter -> lock()) mid-gesture, between one touchmove and the next,
+    // and gating this on `locked` left it stuck at a stale value for the
+    // first touchmove after locking, producing a huge bogus delta.
     function onTouchStart(e: TouchEvent) {
-      if (!state.locked) return;
       state.touchLastY = e.touches[0].clientY;
     }
 
     function onTouchMove(e: TouchEvent) {
-      if (!state.locked) return;
-      e.preventDefault();
-      e.stopPropagation();
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
       state.touchLastY = y;
+      if (!state.locked) return;
+      e.preventDefault();
+      e.stopPropagation();
       if (performance.now() < state.cooldownUntil) return;
       state.touchAccum += delta;
       tryConsumeQueuedInput();
