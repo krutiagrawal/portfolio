@@ -321,30 +321,38 @@ export function Masthead() {
       <div
         ref={faceRef}
         aria-hidden="true"
-        // Below sm: width-driven (w-full, h-auto) so the photo spans the
-        // entire mobile viewport edge to edge, its height simply following
-        // the source image's own aspect ratio — bigger and, since there's no
-        // height constraint to letterbox against, no leftover empty space
-        // above/below it either. At sm and up there's room to keep the
-        // original height-driven sizing instead, since a full-viewport-width
-        // image would render disproportionately tall/zoomed on a wide screen.
-        className="pointer-events-none absolute bottom-0 inset-x-0 mx-auto w-full h-auto max-w-none sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
+        // Below sm: full viewport width, but the box's own height is set to
+        // exactly DOUBLE the photo's natural width-fit height (aspect-ratio
+        // 1536:1830 — 1830 is 2x the source image's real 915px height at the
+        // same 1536px width) instead of following the image's own aspect
+        // ratio 1:1. Paired with the image itself using object-cover below,
+        // this is a precise 2x zoom: covering a box twice as tall (at the
+        // same width) forces the image to scale up exactly 2x to fill it,
+        // cropping only the left/right edges symmetrically — a plain
+        // "make the box bigger" without object-cover would just add empty
+        // letterboxed space instead of actually enlarging the photo. At sm
+        // and up there's room to keep the original height-driven sizing
+        // instead (aspect-auto turns the ratio back off, since h-* there is
+        // an explicit height, not something to derive from width).
+        className="pointer-events-none absolute bottom-0 inset-x-0 mx-auto w-full aspect-[1536/1830] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
         style={reducedMotion ? undefined : { opacity: 0 }}
       >
-        {/* object-bottom (not the object-contain default of centered) — at
-            sm and up the box is portrait (tall, narrow, sized for a "rise
-            from the bottom edge" reveal) but the source photo is landscape,
-            so contain-fit has real headroom to place vertically; centering it
-            split that headroom evenly above AND below, leaving the face
-            floating with a gap under it instead of flush against the box's
-            (viewport's) bottom edge. Below sm the box is width-driven
-            (h-auto) so there's no such headroom to begin with — object-fit is
-            inert there, harmless to leave on. */}
+        {/* object-cover (not contain) below sm — see the box's own comment
+            above: this is what turns "a taller box" into "the photo rendered
+            2x bigger," at the cost of cropping its left/right edges (the
+            source photo is close enough to centered that this keeps the
+            face in frame). object-bottom (not the object-contain default of
+            centered) — at sm and up the box is portrait (tall, narrow, sized
+            for a "rise from the bottom edge" reveal) but the source photo is
+            landscape, so contain-fit has real headroom to place vertically;
+            centering it split that headroom evenly above AND below, leaving
+            the face floating with a gap under it instead of flush against
+            the box's (viewport's) bottom edge. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/profile-peek.png"
           alt=""
-          className="h-auto w-full object-contain object-bottom sm:h-full sm:w-auto sm:max-w-full"
+          className="h-full w-full object-cover object-center sm:h-full sm:w-auto sm:max-w-full sm:object-contain sm:object-bottom"
           draggable={false}
         />
       </div>
