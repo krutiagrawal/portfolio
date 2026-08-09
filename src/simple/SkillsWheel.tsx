@@ -137,13 +137,14 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     ScrollTrigger.config({ ignoreMobileResize: true });
     const scroller = scrollerEl ?? undefined;
 
-    // Mutable (not const): measure() below narrows this for mobile via the
-    // --max-angle CSS var — a tighter arc needs less vertical half-space per
-    // unit of ring radius (neededHalfHeight ~= ringR * sin(maxAngle)), which
-    // is the real lever for letting the ring (and the decorative circle
+    // Narrowing this for mobile once let the ring (and the decorative circle
     // riding on its radius) grow bigger within mobile's limited section
-    // height, now that width is no longer the binding constraint.
-    let maxAngleRad = (SKILLS_WHEEL.maxAngle * Math.PI) / 180;
+    // height, but it also pushed items 3 slots from center into the fade-out
+    // band that used to keep them fully visible — the wheel looked like it
+    // was missing pills at the top/bottom of the arc. Full visibility of
+    // every item matters more than a slightly bigger circle, so this stays
+    // matched to the desktop value.
+    const maxAngleRad = (SKILLS_WHEEL.maxAngle * Math.PI) / 180;
     const anglePerItemRad = (SKILLS_WHEEL.anglePerItem * Math.PI) / 180;
     // How far past maxAngle an item fades out over, so it disappears
     // smoothly instead of popping out right at the visible edge.
@@ -196,8 +197,6 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       const computedStyle = getComputedStyle(windowEl!);
       const chipW = parseFloat(computedStyle.getPropertyValue('--chip-w')) || CHIP_WIDTH;
       const chipH = parseFloat(computedStyle.getPropertyValue('--chip-h')) || CHIP_HEIGHT;
-      const maxAngleDeg = parseFloat(computedStyle.getPropertyValue('--max-angle')) || SKILLS_WHEEL.maxAngle;
-      maxAngleRad = (maxAngleDeg * Math.PI) / 180;
       const idealRingR = rect.width - chipW / 2 - EDGE_MARGIN;
       const neededHalfHeight = idealRingR * Math.sin(maxAngleRad) + chipH / 2 + EDGE_MARGIN;
       const availableHalfHeight = rect.height / 2;
@@ -619,7 +618,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
           // is reliably what ends up binding. Desktop's --ring-cap is 100%
           // (a no-op) since the original svh-based formula never needed
           // capping there.
-          className="relative mt-2 flex min-h-0 flex-1 flex-col gap-1.5 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-svh-base:46svh] [--ring-cap:94%] [--max-angle:56] sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-8 sm:mx-auto sm:mt-0 sm:block sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-svh-base:30svh] sm:[--ring-cap:100%] sm:[--max-angle:74] lg:w-[calc(100%+3rem)] lg:-mr-12"
+          className="relative mt-2 flex min-h-0 flex-1 flex-col gap-1.5 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-svh-base:46svh] [--ring-cap:94%] sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-8 sm:mx-auto sm:mt-0 sm:block sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-svh-base:30svh] sm:[--ring-cap:100%] lg:w-[calc(100%+3rem)] lg:-mr-12"
         >
           <div
             ref={windowRef}

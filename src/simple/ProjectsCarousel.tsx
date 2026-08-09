@@ -449,7 +449,18 @@ export function ProjectsCarousel() {
                         openDialog(p, e.currentTarget);
                       }
                     }}
-                    className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-8 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-rust lg:flex-row lg:gap-16 lg:text-left"
+                    // Below sm: justify-start (not center) — the three
+                    // projects' descriptions run to very different lengths
+                    // (FactoryShield's is roughly double ARTH Mobile's), and
+                    // centering the whole text+media block as one unit meant
+                    // the longer ones overflowed this fixed-height, overflow-
+                    // hidden box symmetrically top AND bottom, clipping the
+                    // heading itself off the top. Anchoring to the top
+                    // instead means any overflow on a long card only ever
+                    // crops the decorative media mockup at the bottom,
+                    // never the heading/description. At sm and up there's
+                    // enough height that this never mattered.
+                    className="absolute inset-0 flex cursor-pointer flex-col items-center justify-start gap-4 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-rust sm:justify-center sm:gap-8 lg:flex-row lg:gap-16 lg:text-left"
                     style={{
                       transformOrigin: '50% 50%',
                       transform: slotTransform(slot),
