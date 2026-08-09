@@ -114,16 +114,18 @@ export const PROJECTS_CAROUSEL = {
 } as const;
 
 /**
- * Masthead's face-peek — the hero pins while the user scrolls through
- * `pinDistance` worth of scroll, and the photo's yPercent is scrubbed
- * directly off that scroll progress: it rises over the first half and sinks
- * back down over the second, fully reversible by scrolling back up. GSAP's
- * pin releases naturally once scroll passes the end, so normal scrolling
- * continues into the next section with no separate gesture or manual jump.
+ * Masthead's face-peek — the hero pins and traps wheel/touch input while
+ * pinned (like CERTIFICATE_STACK/SKILLS_WHEEL/PROJECTS_CAROUSEL), driving a
+ * continuous 0..1 progress value directly off the accumulated input instead
+ * of discrete steps: 0→0.5 rises the photo, 0.5→1 sinks it back down, fully
+ * reversible by reversing the input. Releasing at either end jumps straight
+ * through the pin's spacer, same as the other three sections.
  */
 export const HERO_FACE_POP = {
-  /** Artificial scroll distance GSAP's pin spacer reserves for the hero — split evenly between the rise and the sink. */
-  pinDistance: 700,
+  /** px of wheel deltaY / touch drag to go from fully hidden to fully risen (or risen to sunk) — half this for each leg of the cycle. */
+  cyclePx: 420,
+  /** Artificial scroll distance GSAP's pin spacer reserves for the hero — release() jumps straight through it once the cycle finishes. */
+  pinDistance: 500,
 } as const;
 
 /** Reduced version of REVEAL used when the user has prefers-reduced-motion or JS never registers. */

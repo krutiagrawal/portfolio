@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DoubleRule } from './DoubleRule';
-import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID } from './scrollAnim';
+import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID, getActiveLenis } from './scrollAnim';
 
 const NAME_EN = 'KRUTI AGRAWAL';
 const NAME_HI = 'कृति अग्रवाल';
@@ -65,11 +65,11 @@ export function Masthead() {
   );
 
   // Bilingual crossfade pauses (locked to English) once the hero actually
-  // starts departing the viewport (the scrub has passed its midpoint and the
-  // photo is on its way back down, not still rising — the name is still
-  // front and center during the rise, with no reason to freeze) — so it
-  // doesn't visually fight the parallax/fade-out on the way out. Driven
-  // directly off the scrub's own progress in the effect below.
+  // starts departing the viewport (past the midpoint of the reveal cycle,
+  // photo on its way back down, not still rising — the name is still front
+  // and center during the rise, with no reason to freeze) — so it doesn't
+  // visually fight the parallax/fade-out on the way out. Driven directly off
+  // the cycle's own progress in the effect below.
   const [departing, setDeparting] = useState(false);
 
   useEffect(() => {
@@ -82,28 +82,27 @@ export function Masthead() {
     if (departing) setShowHindi(false);
   }, [departing]);
 
-  // The face-peek's rise-and-sink is a single scrub-linked animation: as the
-  // hero pins and the user keeps scrolling, the photo's yPercent tracks
-  // scroll progress directly across the pin's whole distance — up for the
-  // first half, back down for the second — exactly like CertificateStack/
-  // SkillsWheel/ProjectsCarousel's own pins, just scrubbed instead of
-  // stepped. That makes it inherently reversible (scrolling back up unwinds
-  // it) and keeps the page "scrolling" the whole time in the sense that
-  // matters to the user: there's no separate gesture to wait for and no
-  // manual scrollTop jump on release, since GSAP's own pin naturally lets
-  // scrolling continue into the next section the moment scroll passes the
-  // pin's end.
+  // The face-peek's rise-and-sink: pins the hero (like CertificateStack/
+  // SkillsWheel/ProjectsCarousel) and traps wheel/touch input while pinned,
+  // driving `progress` (0..1) directly off the raw accumulated delta rather
+  // than in discrete steps — 0→0.5 rises the photo, 0.5→1 sinks it back
+  // down, continuously and reversibly in one motion (scrolling back up
+  // unwinds it exactly). Once progress reaches either end, release() hands
+  // scroll back and jumps through the pin's spacer so the page continues
+  // normally, same as the other three sections' own release().
+  //
+  // An earlier version drove this off GSAP's `scrub` tied directly to real
+  // scroll position instead of trapping input — simpler in principle, but on
+  // real mobile browsers it could get stuck partway: the address bar
+  // collapsing/expanding fires viewport-resize events continuously mid-
+  // scroll, and a scrub whose pin is still resolving real scrollTop changes
+  // underneath it doesn't tolerate that nearly as well as the trap-and-drive
+  // pattern the other three sections already use successfully. Falling back
+  // to that same proven architecture here instead of continuing to patch the
+  // scrub approach blind.
   useEffect(() => {
     if (reducedMotion) return;
     gsap.registerPlugin(ScrollTrigger);
-    // Mobile browsers resize the *visible* viewport (address bar collapsing/
-    // expanding) continuously WHILE the user is mid-scroll-gesture — GSAP's
-    // own default reflex is to refresh (recompute) every ScrollTrigger on
-    // any window resize, which for a currently-scrubbing pin resets its
-    // reference frame mid-gesture and can leave it stuck rather than merely
-    // jittery. This tells GSAP to recognize and ignore that specific mobile-
-    // chrome-driven resize signature (small height change, same width)
-    // instead of blindly refreshing on it.
     ScrollTrigger.config({ ignoreMobileResize: true });
     const section = heroRef.current;
     const face = faceRef.current;
@@ -119,58 +118,165 @@ export function Masthead() {
     // element's transform came from anywhere but GSAP.
     gsap.set(face, { yPercent: 100, opacity: 1 });
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: section,
-        scroller,
-        pin: true,
-        // See SkillsWheel's identical comment: the scroller is a custom div,
-        // so GSAP would otherwise default to transform-based pinning — which
-        // would also make this pinned header a new containing block for the
-        // face-peek's absolutely-positioned box, on top of general scroll
-        // jank. Forcing 'fixed' avoids both.
-        pinType: 'fixed',
-        start: 'top top',
-        end: '+=' + HERO_FACE_POP.pinDistance,
-        scrub: true,
-        onUpdate: (self) => setDeparting(self.progress > 0.5),
-        onLeaveBack: () => setDeparting(false),
-      },
-    });
-    tl.to(face, { yPercent: 0, ease: 'none', duration: 0.5 }).to(face, {
-      yPercent: 100,
-      ease: 'none',
-      duration: 0.5,
+    const state = { locked: false, progress: 0, touchLastY: 0 };
+
+    // Maps progress (0..1) to yPercent: rises over the first half, sinks
+    // back over the second. A short tween (not gsap.set) so a burst of
+    // wheel/touch events lands as one smooth motion instead of visibly
+    // ticking between exact positions; `overwrite: true` keeps rapid
+    // successive calls from queuing up a backlog of tweens.
+    function applyProgress() {
+      const yPercent =
+        state.progress <= 0.5 ? 100 - (state.progress / 0.5) * 100 : ((state.progress - 0.5) / 0.5) * 100;
+      gsap.to(face, { yPercent, duration: 0.15, ease: 'power1.out', overwrite: true });
+      setDeparting(state.progress > 0.5);
+    }
+
+    function unlock() {
+      state.locked = false;
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      const lenis = getActiveLenis();
+      lenis?.start();
+      // Same reasoning as the other pinned sections: Lenis needs
+      // re-targeting at the real current scrollTop the moment it resumes, or
+      // it can visibly snap back to a stale pre-stop target.
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
+    }
+
+    // Releasing jumps straight through the pin's spacer instead of leaving a
+    // dead zone of empty scroll distance to scroll through by hand.
+    function release(edge: 'start' | 'end') {
+      unlock();
+      if (scrollerEl && trigger) {
+        const target = edge === 'end' ? trigger.end : trigger.start;
+        const lenis = getActiveLenis();
+        if (lenis) {
+          lenis.scrollTo(target, { immediate: true, force: true });
+        } else {
+          scrollerEl.scrollTop = target;
+        }
+        ScrollTrigger.update();
+      }
+    }
+
+    function lock() {
+      state.locked = true;
+      if (scrollerEl) scrollerEl.style.touchAction = 'none';
+      getActiveLenis()?.stop();
+    }
+
+    // How many px of wheel deltaY / touch drag it takes to go from fully
+    // hidden to fully risen (or risen to sunk) — half of this for each leg.
+    const CYCLE_PX = HERO_FACE_POP.cyclePx;
+
+    function step(delta: number) {
+      const next = state.progress + delta / CYCLE_PX;
+      if (next > 1) {
+        release('end');
+        return;
+      }
+      if (next < 0) {
+        release('start');
+        return;
+      }
+      state.progress = next;
+      applyProgress();
+    }
+
+    function onWheel(e: WheelEvent) {
+      if (!state.locked) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      step(e.deltaY);
+    }
+
+    function onTouchStart(e: TouchEvent) {
+      if (!state.locked) return;
+      state.touchLastY = e.touches[0].clientY;
+    }
+
+    function onTouchMove(e: TouchEvent) {
+      if (!state.locked) return;
+      const y = e.touches[0].clientY;
+      const delta = state.touchLastY - y;
+      state.touchLastY = y;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      step(delta);
+    }
+
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+
+    // Re-entering from below (scrolling back up into the hero) re-arms the
+    // cycle from its fully-sunk resting state, so continuing to scroll up
+    // rises the photo again on the way out, mirroring how it first appeared.
+    function rearmOnReentry() {
+      state.locked = true;
+      state.progress = 1;
+      applyProgress();
+      if (scrollerEl) scrollerEl.style.touchAction = 'none';
+      const lenis = getActiveLenis();
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
+    }
+
+    // Safety net for leaving the hero's pin zone by any means OTHER than our
+    // own wheel/touch-driven release() — a TopNav anchor link, a keyboard
+    // PageDown/End, or a scrollbar drag all move scrollTop without ever
+    // firing 'wheel'/'touchmove'. onLeave is GSAP's own scroll-position-based
+    // callback (fires regardless of what moved scrollTop), so it's the one
+    // place that can always catch this and resync.
+    function syncUnlockedFromExternalScroll() {
+      if (!state.locked) return;
+      state.locked = false;
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      getActiveLenis()?.start();
+    }
+
+    const trigger = ScrollTrigger.create({
+      trigger: section,
+      scroller,
+      pin: true,
+      // The scroller is a custom div, so GSAP would otherwise default to
+      // transform-based pinning — which would also make this pinned header a
+      // new containing block for the face-peek's absolutely-positioned box,
+      // on top of general scroll jank. Forcing 'fixed' avoids both.
+      pinType: 'fixed',
+      start: 'top top',
+      end: '+=' + HERO_FACE_POP.pinDistance,
+      onEnter: lock,
+      onEnterBack: rearmOnReentry,
+      onLeave: syncUnlockedFromExternalScroll,
     });
 
-    // Deliberately NOT refreshing on 'resize'/'orientationchange'/visualViewport
-    // resize here, unlike the other pinned sections: those hold scroll
-    // completely still while pinned (Lenis stopped), so a refresh mid-pin is
-    // harmless. This hero's pin is a continuous SCRUB with real scrolling
-    // happening underneath it the whole time — refreshing (recomputing the
-    // trigger's start/end) while scrollTop is actively changing resets its
-    // reference frame mid-gesture, which on mobile (where the address bar
-    // collapsing fires resize events constantly WHILE scrolling) could freeze
-    // the scrub partway and never let it complete. ignoreMobileResize (set
-    // above) already teaches GSAP's own internal refresh to ignore the
-    // address-bar case; a stale width-driven measurement from an actual
-    // orientation change is a rare, low-stakes cosmetic mismatch by
-    // comparison, not worth reintroducing that risk to correct for.
+    // The hero sits at the very top of the page, so its "start" condition is
+    // already satisfied the instant this trigger is created — onEnter above
+    // never fires for this initial state. Lock immediately instead, but only
+    // if the scroller is actually still at the top (this effect can also
+    // re-run on a remount while already scrolled well past the hero).
+    if ((scrollerEl?.scrollTop ?? 0) < 1) {
+      lock();
+    }
 
-    // Returning to this page via the back/forward cache can leave the
-    // pin/scrub's cached start/end measurements stale relative to whatever
-    // scroll position the browser restored — refreshing resyncs them. This
-    // is a one-time event, not a continuous-scroll hazard like the above.
     function onPageShow(e: PageTransitionEvent) {
       if (!e.persisted) return;
+      state.locked = false;
+      state.progress = 0;
+      applyProgress();
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      getActiveLenis()?.start();
       ScrollTrigger.refresh();
     }
     window.addEventListener('pageshow', onPageShow);
 
     return () => {
+      window.removeEventListener('wheel', onWheel, true);
+      window.removeEventListener('touchstart', onTouchStart, true);
+      window.removeEventListener('touchmove', onTouchMove, true);
       window.removeEventListener('pageshow', onPageShow);
-      tl.scrollTrigger?.kill();
-      tl.kill();
+      if (scrollerEl) scrollerEl.style.touchAction = '';
+      trigger.kill();
     };
   }, [reducedMotion]);
 
