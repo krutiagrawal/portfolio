@@ -62,7 +62,7 @@ export function EducationRoad({ stops }: { stops: Milestone[] }) {
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="block h-auto w-[300px] select-none sm:w-[560px] lg:w-[72vw] lg:max-w-[1600px]"
+          className="block h-auto w-full max-w-[440px] select-none sm:w-[560px] sm:max-w-none lg:w-[72vw] lg:max-w-[1600px]"
         />
 
         {stops.map((s, i) => {

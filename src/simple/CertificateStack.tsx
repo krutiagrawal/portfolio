@@ -200,6 +200,18 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
 
+    // Mobile browser chrome (the URL bar) hiding/showing resizes the
+    // *visible* viewport without always firing a 'resize' event — that alone
+    // can leave this pin's start/end scroll offsets (captured at mount)
+    // stale. The Visual Viewport API listener catches what plain 'resize'
+    // misses on iOS Safari.
+    function refreshTrigger() {
+      ScrollTrigger.refresh();
+    }
+    window.addEventListener('resize', refreshTrigger);
+    window.addEventListener('orientationchange', refreshTrigger);
+    window.visualViewport?.addEventListener('resize', refreshTrigger);
+
     function lock() {
       state.locked = true;
       state.wheelAccum = 0;
@@ -232,6 +244,9 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('resize', refreshTrigger);
+      window.removeEventListener('orientationchange', refreshTrigger);
+      window.visualViewport?.removeEventListener('resize', refreshTrigger);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();
       triggerRef.current = null;

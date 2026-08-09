@@ -72,9 +72,13 @@ export function TopNav() {
   return (
     <div
       ref={barRef}
-      className="sticky top-0 z-50 grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 border-b border-rust/25 bg-beige px-4 py-4 font-rajdhani text-[0.8rem] uppercase tracking-[0.3em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:px-8 sm:text-[0.9rem] lg:px-12"
+      className="sticky top-0 z-50 flex w-full items-center gap-x-3 border-b border-rust/25 bg-beige px-4 py-3 font-rajdhani text-[0.7rem] uppercase tracking-[0.2em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-x-4 sm:gap-y-2 sm:px-8 sm:py-4 sm:text-[0.9rem] sm:tracking-[0.3em] lg:px-12"
     >
-      {/* Grid (not flex) so the nav links land dead-center on the whole bar —
+      {/* Below sm: a plain flex row — the nav scrolls horizontally in
+          whatever space is left next to the always-visible theme toggle, and
+          the bar stays a single fixed-height line (no wrapping) so --nav-h
+          never shifts as sections that read it re-measure. At sm and up:
+          grid (not flex) so the nav links land dead-center on the whole bar —
           a flex layout centers them only within the leftover space next to
           its neighbors, which visibly skews off-center since the dateline is
           much wider than the theme toggle. Two equal 1fr side columns
@@ -82,13 +86,13 @@ export function TopNav() {
           whether anything) renders in them. */}
       <span className="hidden justify-self-start sm:block">{dateline}</span>
 
-      <nav className="flex flex-wrap items-center justify-center justify-self-center gap-x-4 gap-y-1 sm:gap-x-6">
+      <nav className="flex min-w-0 flex-1 items-center gap-x-3 overflow-x-auto whitespace-nowrap sm:flex-none sm:flex-wrap sm:justify-center sm:justify-self-center sm:gap-x-6 sm:overflow-visible sm:whitespace-normal">
         {NAV.map((item) => (
           <a
             key={item.id}
             href={item.href}
             aria-current={active === item.id ? 'true' : undefined}
-            className={`font-semibold transition-colors duration-300 hover:text-rust ${
+            className={`flex-shrink-0 font-semibold transition-colors duration-300 hover:text-rust ${
               active === item.id ? 'text-rust' : ''
             }`}
           >
@@ -97,7 +101,7 @@ export function TopNav() {
         ))}
       </nav>
 
-      <span className="justify-self-end">
+      <span className="flex-shrink-0 sm:justify-self-end">
         <ThemeToggle />
       </span>
     </div>

@@ -294,6 +294,20 @@ export function Masthead() {
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
 
+    // Mobile browser chrome (the URL bar) hiding/showing as the page scrolls
+    // resizes the *visible* viewport without necessarily firing a 'resize'
+    // event on every browser — that alone can leave this pin's start/end
+    // scroll offsets (captured at mount) stale, causing it to release too
+    // early/late or never engage. Re-measuring on both 'resize' and
+    // 'orientationchange', plus the Visual Viewport API where available,
+    // keeps the pin's math matching what's actually on screen.
+    function refresh() {
+      ScrollTrigger.refresh();
+    }
+    window.addEventListener('resize', refresh);
+    window.addEventListener('orientationchange', refresh);
+    window.visualViewport?.addEventListener('resize', refresh);
+
     // Returning to this page via the back/forward cache (browser back/
     // forward, not a fresh navigation) resumes React with whatever gesture
     // state was frozen at the moment the user navigated away — if the face
@@ -424,6 +438,9 @@ export function Masthead() {
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
       window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('resize', refresh);
+      window.removeEventListener('orientationchange', refresh);
+      window.visualViewport?.removeEventListener('resize', refresh);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();
     };
@@ -433,7 +450,7 @@ export function Masthead() {
     <header
       ref={heroRef}
       data-reveal-hero
-      className="relative flex min-h-screen w-full flex-col overflow-hidden border-b border-rust/25"
+      className="relative flex min-h-[100svh] w-full flex-col overflow-hidden border-b border-rust/25"
     >
       {/* A quick "peek" — sits earlier in the DOM than the rest of the hero's
           (static-positioned) content so those layers paint above it if they
@@ -457,15 +474,27 @@ export function Masthead() {
           exactly what happened here. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none bottom-0 inset-x-0 mx-auto w-fit h-[54vh] max-w-[92vw] sm:h-[64vh] lg:h-[72vh]"
+        className="pointer-events-none bottom-0 inset-x-0 mx-auto w-fit h-[60svh] max-w-[92vw] sm:h-[64svh] lg:h-[72svh]"
         style={{
           position: !reducedMotion && pinned ? 'fixed' : 'absolute',
           transform: `translateY(${reducedMotion || locked ? '0%' : '100%'})`,
           transition: reducedMotion ? undefined : `transform ${HERO_FACE_POP.duration}s ${HERO_FACE_POP.ease}`,
         }}
       >
+        {/* object-bottom (not the object-contain default of centered) — the
+            box is portrait (tall, narrow, sized for a "rise from the bottom
+            edge" reveal) but the source photo is landscape, so contain-fit
+            has real headroom to place vertically; centering it split that
+            headroom evenly above AND below, leaving the face floating with a
+            gap under it instead of flush against the box's (viewport's)
+            bottom edge. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/profile-peek.png" alt="" className="h-full w-auto max-w-full object-contain" draggable={false} />
+        <img
+          src="/profile-peek.png"
+          alt=""
+          className="h-full w-auto max-w-full object-contain object-bottom"
+          draggable={false}
+        />
       </div>
 
       <div data-hero-layer={PARALLAX.heroLayers[0]} className="px-4 pt-4 sm:px-8 lg:px-12">

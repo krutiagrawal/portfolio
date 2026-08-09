@@ -184,6 +184,20 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       verticalStep = ringR * anglePerItemRad * GAP_FACTOR;
       windowEl!.style.setProperty('--wheel-scale', String(wheelScale));
 
+      // The decorative circle's own box, derived from this window's ACTUAL
+      // measured size rather than a fixed svh fraction of the viewport — the
+      // window's CSS width is capped against the row's real width (see the
+      // JSX) so it can't run into the icon grid on a narrow-but-tall phone,
+      // and its height is simply "most of whatever room this box actually
+      // has" (rect.height already excludes the sticky nav bar, since it's a
+      // descendant of the paddingTop: var(--nav-h) container) rather than a
+      // raw svh fraction that ignores the nav bar's real height and lets the
+      // circle poke up underneath it. `ringR / RING_RATIO` mirrors the same
+      // circle-to-ring relationship the CSS width formula below encodes,
+      // just computed off the real rendered radius instead of re-deriving it.
+      windowEl!.style.setProperty('--wheel-circle-w', `${ringR / RING_RATIO}px`);
+      windowEl!.style.setProperty('--wheel-circle-h', `${rect.height * 0.6}px`);
+
       // Cluster labels vary a lot in length ("Design & CMS" vs "Deep
       // Learning, NLP & Vision") but all share one fixed-width slot inside
       // the circle. At a shared font size, longer labels wrapped onto a
@@ -456,6 +470,18 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
 
+    // Mobile browser chrome (the URL bar) hiding/showing resizes the
+    // *visible* viewport without always firing a 'resize' event — that alone
+    // can leave this pin's start/end scroll offsets (captured at mount)
+    // stale. The Visual Viewport API listener catches what plain 'resize'
+    // misses on iOS Safari.
+    function refreshTrigger() {
+      ScrollTrigger.refresh();
+    }
+    window.addEventListener('resize', refreshTrigger);
+    window.addEventListener('orientationchange', refreshTrigger);
+    window.visualViewport?.addEventListener('resize', refreshTrigger);
+
     function lock() {
       state.locked = true;
       state.wheelAccum = 0;
@@ -499,6 +525,9 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('resize', refreshTrigger);
+      window.removeEventListener('orientationchange', refreshTrigger);
+      window.visualViewport?.removeEventListener('resize', refreshTrigger);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();
       triggerRef.current = null;
@@ -576,15 +605,27 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
           <div
             ref={windowRef}
             className="absolute right-0 top-1/2 -translate-y-1/2 overflow-hidden"
-            style={{ width: `calc(30svh * ${RING_RATIO} + ${CHIP_WIDTH / 2 + EDGE_MARGIN + 20}px)`, height: '100%' }}
+            style={{
+              // Capped against a share of the row's own width, not just
+              // `30svh` — on a narrow-but-tall phone, svh (a height unit) can
+              // easily exceed the third of the row actually left over after
+              // the icon grid's own `w-2/3`, running the two into each other.
+              // measure() reads this element's real rendered width back out
+              // afterward, so the ring/pill geometry always follows whichever
+              // branch of this min() actually won.
+              width: `min(calc(30svh * ${RING_RATIO} + ${CHIP_WIDTH / 2 + EDGE_MARGIN + 20}px), 36%)`,
+              height: '100%',
+            }}
           >
             {/* Small, static, purely decorative — the wheel of pills orbits outside it.
-                Sized off --wheel-scale (set in measure()) so it shrinks in lockstep
-                with the ring radius instead of staying full-size while pills orbit
-                through it on short viewports. */}
+                Sized off --wheel-circle-w/-h (set in measure() from this box's
+                own real measured size, not a fixed svh fraction) so it always
+                nests inside the window above without overflowing past its
+                edge or, on a short window under the sticky nav, past its
+                bottom. */}
             <div
               className="absolute right-0 top-1/2 -translate-y-1/2 rounded-l-full border-l-2 border-y-2 border-rust/40 bg-beige/40 shadow-[inset_8px_0_24px_-12px_rgba(179,80,44,0.35)] dark:bg-brown/40"
-              style={{ width: 'calc(var(--wheel-scale, 1) * 30svh)', height: 'calc(var(--wheel-scale, 1) * 60svh)' }}
+              style={{ width: 'var(--wheel-circle-w, 30svh)', height: 'var(--wheel-circle-h, 60svh)' }}
             >
               {clusters.map((cluster, i) => (
                 <span
