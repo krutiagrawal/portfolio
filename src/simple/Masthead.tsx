@@ -170,7 +170,8 @@ export function Masthead() {
     const CYCLE_PX = HERO_FACE_POP.cyclePx;
 
     function step(delta: number) {
-      const next = state.progress + delta / CYCLE_PX;
+      const prev = state.progress;
+      const next = prev + delta / CYCLE_PX;
       if (next > 1) {
         release('end');
         return;
@@ -179,7 +180,22 @@ export function Masthead() {
         release('start');
         return;
       }
-      state.progress = next;
+      // A single chunky wheel notch (or a fast touch drag) can easily jump
+      // clean over 0.5 — the exact, single-point peak where the photo is
+      // fully risen — landing on either side of it without ever rendering
+      // it. Since applyProgress()'s rise/sink mapping is symmetric around
+      // 0.5, two points equidistant from it look identical (which is what
+      // made the reveal look small/"bouncy": both this step's target and
+      // the previous one could be, say, 0.43 and 0.57 — nowhere near as
+      // tall as the true peak at 0.5 both sit close to). Clamping to 0.5
+      // whenever a step would cross it guarantees the fully-risen frame
+      // always actually renders before continuing on, regardless of how
+      // coarse the input is.
+      if ((prev < 0.5 && next > 0.5) || (prev > 0.5 && next < 0.5)) {
+        state.progress = 0.5;
+      } else {
+        state.progress = next;
+      }
       applyProgress();
     }
 
@@ -250,14 +266,21 @@ export function Masthead() {
       onLeave: syncUnlockedFromExternalScroll,
     });
 
-    // The hero sits at the very top of the page, so its "start" condition is
-    // already satisfied the instant this trigger is created — onEnter above
-    // never fires for this initial state. Lock immediately instead, but only
-    // if the scroller is actually still at the top (this effect can also
-    // re-run on a remount while already scrolled well past the hero).
-    if ((scrollerEl?.scrollTop ?? 0) < 1) {
-      lock();
-    }
+    // Deliberately NOT locking immediately just because scrollTop is 0: the
+    // sticky TopNav sits above the hero in normal flow, so the hero's own
+    // top edge does NOT start flush with the real viewport top — it's offset
+    // by the nav's height. ScrollTrigger's 'top top' condition (and thus
+    // onEnter/the pin actually engaging, moving the header to true
+    // position:fixed top:0) is only satisfied once the user scrolls past
+    // that offset, same as any other section on the page. Force-locking
+    // before that point (an assumption left over from before TopNav
+    // existed) trapped scroll input before the pin ever truly engaged — the
+    // header stayed in its offset resting position for the whole
+    // interaction, and the face-peek (anchored to ITS bottom edge) was
+    // clipped by exactly that offset even at full "rise", which is why it
+    // looked small and seemed to bounce back early. Letting onEnter fire
+    // naturally is correct here exactly like it already is for every other
+    // pinned section on the page.
 
     function onPageShow(e: PageTransitionEvent) {
       if (!e.persisted) return;
