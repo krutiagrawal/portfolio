@@ -225,6 +225,11 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
       trigger: section,
       scroller,
       pin: true,
+      // See SkillsWheel's identical comment: the scroller is a custom div,
+      // so GSAP would otherwise default to transform-based pinning, which
+      // stacks awkwardly with this section's own card transforms. Forcing
+      // 'fixed' avoids that.
+      pinType: 'fixed',
       start: 'top top',
       end: '+=' + CERTIFICATE_STACK.pinDistance,
       onEnter: () => {

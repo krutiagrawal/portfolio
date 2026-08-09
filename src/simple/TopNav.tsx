@@ -72,32 +72,26 @@ export function TopNav() {
   return (
     <div
       ref={barRef}
-      className="sticky top-0 z-50 flex w-full items-center gap-x-3 border-b border-rust/25 bg-beige px-4 py-3 font-rajdhani text-[0.7rem] uppercase tracking-[0.2em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-x-4 sm:gap-y-2 sm:px-8 sm:py-4 sm:text-[0.9rem] sm:tracking-[0.3em] lg:px-12"
+      className="sticky top-0 z-50 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-rust/25 bg-beige px-4 py-2.5 pr-14 font-rajdhani text-[0.7rem] uppercase tracking-[0.2em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:flex-nowrap sm:gap-y-2 sm:px-8 sm:py-4 sm:pr-8 sm:text-[0.9rem] sm:tracking-[0.3em] lg:px-12"
     >
-      {/* Below sm: a plain flex row — the nav scrolls horizontally in
-          whatever space is left next to the always-visible theme toggle, and
-          the bar stays a single fixed-height line (no wrapping) so --nav-h
-          never shifts as sections that read it re-measure. At sm and up:
-          grid (not flex) so the nav links land dead-center on the whole bar —
-          a flex layout centers them only within the leftover space next to
-          its neighbors, which visibly skews off-center since the dateline is
-          much wider than the theme toggle. Two equal 1fr side columns
-          guarantee the same width on both sides regardless of what (or
-          whether anything) renders in them. */}
+      {/* Below sm: the bar wraps into as many centered rows as the 6 links
+          need (flex-wrap, no horizontal scroll) — all links stay reachable
+          without a swipe, at the cost of --nav-h growing by a row. The theme
+          toggle is pulled out of flow (absolute, top-right corner) so it
+          never competes with the nav for a slot in that wrapped row, and
+          `pr-14` on the bar reserves room so the top wrapped line can't run
+          under it. At sm and up: back to the original grid (dateline | nav |
+          toggle) on a single fixed-height line — there's room there for
+          everything on one row, so the toggle returns to a normal grid cell. */}
       <span className="hidden justify-self-start sm:block">{dateline}</span>
 
-      {/* mask-image fades the last ~28px of the scrollable row to hint more
-          links sit off-screen — without it a hard-clipped edge reads as "the
-          nav ends here", not "swipe for more". no-scrollbar (globals.css)
-          hides the OS scrollbar track/thumb that would otherwise draw as a
-          stray line directly under the links. */}
-      <nav className="no-scrollbar flex min-w-0 flex-1 items-center gap-x-4 overflow-x-auto whitespace-nowrap pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex-none sm:flex-wrap sm:justify-center sm:justify-self-center sm:gap-x-6 sm:overflow-visible sm:whitespace-normal sm:pr-0 sm:[mask-image:none]">
+      <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:flex-none sm:flex-nowrap sm:justify-center sm:justify-self-center sm:gap-x-6">
         {NAV.map((item) => (
           <a
             key={item.id}
             href={item.href}
             aria-current={active === item.id ? 'true' : undefined}
-            className={`flex-shrink-0 rounded-full px-2.5 py-1 font-semibold transition-colors duration-300 hover:text-rust sm:rounded-none sm:px-0 sm:py-0 ${
+            className={`flex-shrink-0 rounded-full px-2 py-1 font-semibold transition-colors duration-300 hover:text-rust sm:rounded-none sm:px-0 sm:py-0 ${
               active === item.id ? 'bg-rust/10 text-rust sm:bg-transparent' : ''
             }`}
           >
@@ -106,7 +100,7 @@ export function TopNav() {
         ))}
       </nav>
 
-      <span className="flex-shrink-0 sm:justify-self-end">
+      <span className="absolute right-4 top-1/2 -translate-y-1/2 flex-shrink-0 sm:static sm:translate-y-0 sm:justify-self-end">
         <ThemeToggle />
       </span>
     </div>

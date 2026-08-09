@@ -133,7 +133,13 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     gsap.registerPlugin(ScrollTrigger);
     const scroller = scrollerEl ?? undefined;
 
-    const maxAngleRad = (SKILLS_WHEEL.maxAngle * Math.PI) / 180;
+    // Mutable (not const): measure() below narrows this for mobile via the
+    // --max-angle CSS var — a tighter arc needs less vertical half-space per
+    // unit of ring radius (neededHalfHeight ~= ringR * sin(maxAngle)), which
+    // is the real lever for letting the ring (and the decorative circle
+    // riding on its radius) grow bigger within mobile's limited section
+    // height, now that width is no longer the binding constraint.
+    let maxAngleRad = (SKILLS_WHEEL.maxAngle * Math.PI) / 180;
     const anglePerItemRad = (SKILLS_WHEEL.anglePerItem * Math.PI) / 180;
     // How far past maxAngle an item fades out over, so it disappears
     // smoothly instead of popping out right at the visible edge.
@@ -186,6 +192,8 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       const computedStyle = getComputedStyle(windowEl!);
       const chipW = parseFloat(computedStyle.getPropertyValue('--chip-w')) || CHIP_WIDTH;
       const chipH = parseFloat(computedStyle.getPropertyValue('--chip-h')) || CHIP_HEIGHT;
+      const maxAngleDeg = parseFloat(computedStyle.getPropertyValue('--max-angle')) || SKILLS_WHEEL.maxAngle;
+      maxAngleRad = (maxAngleDeg * Math.PI) / 180;
       const idealRingR = rect.width - chipW / 2 - EDGE_MARGIN;
       const neededHalfHeight = idealRingR * Math.sin(maxAngleRad) + chipH / 2 + EDGE_MARGIN;
       const availableHalfHeight = rect.height / 2;
@@ -195,18 +203,23 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       windowEl!.style.setProperty('--wheel-scale', String(wheelScale));
 
       // The decorative circle's own box, derived from this window's ACTUAL
-      // measured size rather than a fixed svh fraction of the viewport — the
-      // window's CSS width is capped against the row's real width (see the
-      // JSX) so it can't run into the icon grid on a narrow-but-tall phone,
-      // and its height is simply "most of whatever room this box actually
-      // has" (rect.height already excludes the sticky nav bar, since it's a
-      // descendant of the paddingTop: var(--nav-h) container) rather than a
-      // raw svh fraction that ignores the nav bar's real height and lets the
-      // circle poke up underneath it. `ringR / RING_RATIO` mirrors the same
-      // circle-to-ring relationship the CSS width formula below encodes,
-      // just computed off the real rendered radius instead of re-deriving it.
-      windowEl!.style.setProperty('--wheel-circle-w', `${ringR / RING_RATIO}px`);
-      windowEl!.style.setProperty('--wheel-circle-h', `${rect.height * 0.6}px`);
+      // measured size rather than a fixed svh fraction of the viewport.
+      // `rounded-l-full` only reads as a true right-docked semicircle when
+      // width === height / 2 (radius === width); anything else renders as a
+      // stadium/curved-rectangle shape instead, with flat vertical walls
+      // before the rounding starts. `ringR / RING_RATIO` mirrors the same
+      // circle-to-ring relationship the ring's own CSS width formula
+      // encodes (just computed off the real rendered radius instead of
+      // re-deriving it) and gives the *widest* the circle could be; capping
+      // that against half of this window's own rendered height (its other
+      // hard limit) and then deriving height as exactly double whichever won
+      // guarantees the semicircle ratio always holds, at the largest size
+      // that fits both budgets — which, now that mobile no longer shares
+      // this window's width with an icon column beside it, is usually the
+      // width budget, occupying most of the window's own width.
+      const circleW = Math.min(ringR / RING_RATIO, rect.height / 2);
+      windowEl!.style.setProperty('--wheel-circle-w', `${circleW}px`);
+      windowEl!.style.setProperty('--wheel-circle-h', `${circleW * 2}px`);
 
       // Cluster labels vary a lot in length ("Design & CMS" vs "Deep
       // Learning, NLP & Vision") but all share one fixed-width slot inside
@@ -515,6 +528,16 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       trigger: section,
       scroller,
       pin: true,
+      // The scroller is a custom div, not window/body, so GSAP would
+      // otherwise default to pinning via a CSS transform (to play nice with
+      // transformed ancestors) instead of position:fixed. That transform
+      // itself becomes a new containing block for any position:fixed
+      // descendant and stacks awkwardly with the transforms this section
+      // already applies to its own pills/cards, which is a likely source of
+      // the "screen shakes" jank during pinned scroll. Forcing 'fixed' here
+      // is safe since no ancestor between this section and the real
+      // viewport has its own transform.
+      pinType: 'fixed',
       start: 'top top',
       end: '+=' + SKILLS_WHEEL.pinDistance,
       onEnter: () => {
@@ -551,96 +574,75 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
 
   return (
     <div ref={sectionRef} className="relative w-full">
-      <div className="relative h-svh w-full" style={{ paddingTop: 'var(--nav-h, 64px)' }}>
-        {/* Constrained to (at most) half the section width and layered on
-            top of the wheel row below instead of sitting above it in its
-            own full-width flex row — a full-width heading pushed the whole
-            wheel row down by its own height, leaving the top-right quarter
-            of the section empty and forcing the circle+pills into only
-            what was left below. Freeing that space lets the circle grow
-            tall enough for its cluster label to actually read at a normal
-            size instead of being shrunk down to fit (see the fit-to-width
-            scale in measure() below) and, on narrow windows, overflowing
-            the circle's own right edge. */}
-        <div ref={headingWrapRef} className="relative z-10 w-full sm:w-1/2">
+      <div
+        className="flex h-svh w-full flex-col sm:relative sm:block"
+        style={{ paddingTop: 'var(--nav-h, 64px)' }}
+      >
+        {/* Constrained to (at most) half the section width at sm and up and
+            layered on top of the wheel row below instead of sitting above it
+            in its own full-width flex row — a full-width heading pushed the
+            whole wheel row down by its own height there, leaving the
+            top-right quarter of the section empty and forcing the circle+
+            pills into only what was left below. Freeing that space lets the
+            circle grow tall enough for its cluster label to actually read at
+            a normal size instead of being shrunk down to fit (see the
+            fit-to-width scale in measure() below) and, on narrow windows,
+            overflowing the circle's own right edge. Below sm the wheel row
+            sits BELOW this in normal flow instead (see the row's own
+            comment), so full width here doesn't cost it anything. */}
+        <div ref={headingWrapRef} className="relative z-10 w-full flex-shrink-0 sm:w-1/2">
           <SectionHeading kicker={kicker} title={title} />
         </div>
-        {/* top-* clears the sticky nav bar for the topmost pill — this row
-            used to start at the very top of the section (0px below the
-            nav), and a pill riding near the top of the arc rides right up
-            against that line with no breathing room. */}
+        {/* Below sm: a normal-flow flex column, in order — ring/circle first
+            (grows to fill whatever's left after the icon row's fixed
+            height), icon logos in row-grids second — instead of the side-by-
+            side absolute overlap sm and up uses. Icons no longer need to
+            share width with the ring, so the ring can grow across nearly the
+            full viewport width. At sm and up: back to the original absolute
+            box spanning the section's full height, overlapping the heading
+            (top-* clears the sticky nav bar for the topmost pill — this row
+            used to start at the very top of the section, and a pill riding
+            near the top of the arc rides right up against that line with no
+            breathing room). */}
         <div
-          // Pill-chip size and the ring window's own width cap, as CSS custom
-          // properties rather than plain constants — measure() (above) reads
-          // --chip-w/-h back via getComputedStyle so the ring geometry always
-          // matches whichever breakpoint is actually rendering. Mobile gets
-          // smaller pills AND a wider cap than the original desktop-only
-          // formula allowed: without shrinking the pills too, capping the
-          // window's width alone (to keep it clear of the icon column) left
-          // the ring radius too small for full-size pills to clear each
-          // other's height at the same fixed angular spacing — pills
-          // overlapped vertically even though they no longer ran into the
-          // icons. Desktop's --ring-cap is 100% (a no-op) since the original
-          // svh-based formula never needed capping there.
-          className="absolute inset-x-0 bottom-0 top-6 mx-auto w-[calc(100%+1rem)] -mr-4 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-cap:60%] sm:top-8 sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-cap:100%] lg:w-[calc(100%+3rem)] lg:-mr-12"
+          // Pill-chip size and the ring window's own width cap/baseline, as
+          // CSS custom properties rather than plain constants — measure()
+          // (above) reads --chip-w/-h back via getComputedStyle so the ring
+          // geometry always matches whichever breakpoint is actually
+          // rendering. Mobile gets smaller pills, a much wider cap (94% —
+          // there's no icon column beside it to clear anymore), and a bigger
+          // --ring-svh-base (the width formula's baseline term) so that cap
+          // is reliably what ends up binding. Desktop's --ring-cap is 100%
+          // (a no-op) since the original svh-based formula never needed
+          // capping there.
+          className="relative mt-2 flex min-h-0 flex-1 flex-col gap-1.5 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-svh-base:46svh] [--ring-cap:94%] [--max-angle:56] sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-8 sm:mx-auto sm:mt-0 sm:block sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-svh-base:30svh] sm:[--ring-cap:100%] sm:[--max-angle:74] lg:w-[calc(100%+3rem)] lg:-mr-12"
         >
-          {/* paddingTop is the heading's own measured height (set as
-              --skills-heading-h below) rather than a guessed value —
-              this row now spans the section's full height (see the
-              heading wrapper above), so without an exact offset here the
-              centered icon grid crept up under the heading. */}
-          <div
-            className="absolute inset-y-0 left-0 flex w-24 items-center justify-start overflow-hidden sm:w-2/3 sm:justify-center"
-            style={{ paddingTop: 'var(--skills-heading-h, 0px)' }}
-          >
-            {clusters.map((cluster, i) => {
-              const logos = cluster.items
-                .map((item) => ({ item, Icon: SKILL_LOGOS[item] }))
-                .filter((entry): entry is { item: string; Icon: IconType } => Boolean(entry.Icon));
-              return (
-                <div
-                  key={cluster.label}
-                  ref={(node) => {
-                    illustrationRefs.current[i] = node;
-                  }}
-                  // Below sm: a single left-aligned column (flex-col) instead
-                  // of a grid — narrow phones don't have the width for even 3
-                  // columns without crowding the ring window next to it. At sm
-                  // and up: back to the original centered grid. content-center
-                  // (grid rows default to stretching across this box's full
-                  // height — see the heading-wrapper comment above — which
-                  // pushed a short 2-row icon grid's rows far apart) packs rows
-                  // at the vertical center instead.
-                  className="absolute inset-0 flex flex-col items-start justify-center gap-y-5 pl-1 sm:grid sm:grid-cols-4 sm:content-center sm:place-items-center sm:gap-x-8 sm:gap-y-14 sm:px-12 sm:pl-0"
-                  style={{ opacity: i === activeIndex ? 1 : 0 }}
-                  aria-hidden={i !== activeIndex}
-                >
-                  {logos.map(({ item, Icon }) => (
-                    <Icon
-                      key={item}
-                      aria-label={item}
-                      className="h-12 w-12 text-rust dark:text-rust-light sm:h-16 sm:w-16 lg:h-20 lg:w-20"
-                    />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-
           <div
             ref={windowRef}
-            className="absolute right-0 top-1/2 -translate-y-1/2 overflow-hidden"
+            // Below sm: in flow, order-1 (drawn first/on top), flex-1 so it
+            // takes whatever height is left after the icon row below it,
+            // ml-auto to keep the same "docked to the right edge" look even
+            // though it's now nearly full width. At sm and up: back to the
+            // original absolute right-docked box spanning the row's full
+            // height.
+            className="relative order-1 ml-auto min-h-0 flex-1 overflow-hidden sm:absolute sm:right-0 sm:top-1/2 sm:order-none sm:ml-0 sm:block sm:flex-none sm:-translate-y-1/2"
             style={{
               // Capped against --ring-cap (a share of the row's own width,
-              // set responsively above) rather than just `30svh` — on a
-              // narrow-but-tall phone, svh (a height unit) can easily exceed
-              // the space actually left over next to the icon column,
-              // running the two into each other. --chip-w (also set above)
-              // keeps the "+ pill half-width" term matching whichever pill
-              // size is actually rendering. measure() reads this element's
-              // real rendered width back out afterward, so the ring/pill
-              // geometry always follows whichever branch of this min() won.
-              width: `min(calc(30svh * ${RING_RATIO} + (var(--chip-w) / 2 + ${EDGE_MARGIN + 20}px)), var(--ring-cap, 36%))`,
+              // set responsively above) rather than just a bare svh value —
+              // on a narrow-but-tall phone, svh (a height unit) can easily
+              // exceed the space actually available, running past the
+              // row's own edge. --chip-w (also set above) keeps the
+              // "+ pill half-width" term matching whichever pill size is
+              // actually rendering. measure() reads this element's real
+              // rendered width back out afterward, so the ring/pill geometry
+              // always follows whichever branch of this min() won.
+              width: `min(calc(var(--ring-svh-base, 30svh) * ${RING_RATIO} + (var(--chip-w) / 2 + ${EDGE_MARGIN + 20}px)), var(--ring-cap, 36%))`,
+              // Below sm this is inert — flex-basis:0% from flex-1 wins the
+              // main-axis (height, in a column flex container) size instead,
+              // so the window just grows to fill whatever's left after the
+              // icon row. At sm and up (position:absolute, no longer a flex
+              // item) this is what actually gives it a height at all, same
+              // as the original design: 100% of the row's own full height.
               height: '100%',
             }}
           >
@@ -717,6 +719,45 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                 </span>
               </div>
             ))}
+          </div>
+
+          {/* Below sm: order-2 (drawn below the ring), a fixed-height row of
+              icon-grids instead of sharing height/width with the ring via
+              absolute overlap. At sm and up: back to the original absolute
+              box on the row's left, overlapping the heading (paddingTop
+              clears it there — see --icon-heading-pad below — but is zeroed
+              out below sm since there's no overlap to clear). */}
+          <div
+            className="relative order-2 h-24 w-full flex-shrink-0 overflow-hidden [--icon-heading-pad:0px] sm:absolute sm:inset-y-0 sm:left-0 sm:order-none sm:h-auto sm:w-2/3 sm:[--icon-heading-pad:var(--skills-heading-h,0px)]"
+            style={{ paddingTop: 'var(--icon-heading-pad)' }}
+          >
+            {clusters.map((cluster, i) => {
+              const logos = cluster.items
+                .map((item) => ({ item, Icon: SKILL_LOGOS[item] }))
+                .filter((entry): entry is { item: string; Icon: IconType } => Boolean(entry.Icon));
+              return (
+                <div
+                  key={cluster.label}
+                  ref={(node) => {
+                    illustrationRefs.current[i] = node;
+                  }}
+                  // content-center packs a short grid's rows at the vertical
+                  // center of this box instead of stretching them across its
+                  // full height.
+                  className="absolute inset-0 grid grid-cols-4 content-center place-items-center gap-x-2 gap-y-2 sm:gap-x-8 sm:gap-y-14 sm:px-12"
+                  style={{ opacity: i === activeIndex ? 1 : 0 }}
+                  aria-hidden={i !== activeIndex}
+                >
+                  {logos.map(({ item, Icon }) => (
+                    <Icon
+                      key={item}
+                      aria-label={item}
+                      className="h-10 w-10 text-rust dark:text-rust-light sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+                    />
+                  ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
