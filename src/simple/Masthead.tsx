@@ -321,20 +321,21 @@ export function Masthead() {
       <div
         ref={faceRef}
         aria-hidden="true"
-        // Below sm: full viewport width, but the box's own height is set to
-        // exactly DOUBLE the photo's natural width-fit height (aspect-ratio
-        // 1536:1830 — 1830 is 2x the source image's real 915px height at the
-        // same 1536px width) instead of following the image's own aspect
-        // ratio 1:1. Paired with the image itself using object-cover below,
-        // this is a precise 2x zoom: covering a box twice as tall (at the
-        // same width) forces the image to scale up exactly 2x to fill it,
-        // cropping only the left/right edges symmetrically — a plain
+        // Below sm: full viewport width, but the box's own height is set
+        // taller than the photo's natural width-fit height (aspect-ratio
+        // 1536:1464 — 1464 is 1.6x the source image's real 915px height at
+        // the same 1536px width) instead of following the image's own
+        // aspect ratio 1:1. Paired with the image itself using object-cover
+        // below, this is a precise zoom: covering a box N times as tall (at
+        // the same width) forces the image to scale up exactly Nx to fill
+        // it, cropping only the left/right edges symmetrically — a plain
         // "make the box bigger" without object-cover would just add empty
-        // letterboxed space instead of actually enlarging the photo. At sm
-        // and up there's room to keep the original height-driven sizing
+        // letterboxed space instead of actually enlarging the photo. 1.6x
+        // (not 2x) is 80% of a prior 2x pass, dialed back down a notch. At
+        // sm and up there's room to keep the original height-driven sizing
         // instead (aspect-auto turns the ratio back off, since h-* there is
         // an explicit height, not something to derive from width).
-        className="pointer-events-none absolute bottom-0 inset-x-0 mx-auto w-full aspect-[1536/1830] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
+        className="pointer-events-none absolute bottom-0 inset-x-0 mx-auto w-full aspect-[1536/1464] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
         style={reducedMotion ? undefined : { opacity: 0 }}
       >
         {/* object-cover (not contain) below sm — see the box's own comment
