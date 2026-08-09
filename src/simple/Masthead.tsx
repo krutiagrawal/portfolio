@@ -118,7 +118,7 @@ export function Masthead() {
     // element's transform came from anywhere but GSAP.
     gsap.set(face, { yPercent: 100, opacity: 1 });
 
-    const state = { locked: false, progress: 0, touchLastY: 0 };
+    const state = { locked: false, progress: 0, touchLastY: 0, touchCoasting: false };
 
     // Maps progress (0..1) to yPercent: rises over the first half, sinks
     // back over the second. A short tween (not gsap.set) so a burst of
@@ -225,21 +225,44 @@ export function Masthead() {
     // wrong-direction jump.
     function onTouchStart(e: TouchEvent) {
       state.touchLastY = e.touches[0].clientY;
+      state.touchCoasting = false;
     }
 
     function onTouchMove(e: TouchEvent) {
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
       state.touchLastY = y;
+
+      // release() just fired mid-gesture: once a touchmove in this same
+      // finger contact has been preventDefault-ed, Chrome will NOT resume
+      // native scrolling for the rest of that contact even after we unlock
+      // and hand back to Lenis — the browser only re-evaluates scrollability
+      // on the next touchstart. Keep driving real scroll by hand off the
+      // same finger movement until it lifts, so the rest of the swipe isn't
+      // silently swallowed.
+      if (state.touchCoasting) {
+        e.preventDefault();
+        const lenis = getActiveLenis();
+        if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop + delta, { immediate: true, force: true });
+        return;
+      }
+
       if (!state.locked) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       step(delta);
+      if (!state.locked) state.touchCoasting = true;
+    }
+
+    function onTouchEnd() {
+      state.touchCoasting = false;
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
 
     // Re-entering from below (scrolling back up into the hero) re-arms the
     // cycle from its fully-sunk resting state, so continuing to scroll up
@@ -313,6 +336,8 @@ export function Masthead() {
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('pageshow', onPageShow);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();

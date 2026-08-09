@@ -166,9 +166,17 @@ export function ProjectsCarousel() {
     ScrollTrigger.config({ ignoreMobileResize: true });
     const scroller = scrollerEl ?? undefined;
 
-    // cooldownUntil: wheel/touch input is ignored (not accumulated) until
-    // this timestamp — see STEP_COOLDOWN_MS.
-    const state = { locked: false, animating: false, wheelAccum: 0, touchAccum: 0, touchLastY: 0, cooldownUntil: 0 };
+    // cooldownUntil: wheel input is ignored (not accumulated) until this
+    // timestamp — see STEP_COOLDOWN_MS. Touch doesn't use this: see onTouchMove.
+    const state = {
+      locked: false,
+      animating: false,
+      wheelAccum: 0,
+      touchAccum: 0,
+      touchLastY: 0,
+      touchCoasting: false,
+      cooldownUntil: 0,
+    };
 
     function unlock() {
       state.locked = false;
@@ -217,6 +225,12 @@ export function ProjectsCarousel() {
       goTo(next);
       gsap.delayedCall(PROJECTS_CAROUSEL.duration, () => {
         state.animating = false;
+        // A swipe that queued up enough touchAccum for another step while
+        // this one was still animating otherwise sits stranded here if the
+        // finger already lifted before this fired — nothing else would ever
+        // re-check it, since tryConsumeQueuedInput() is normally only
+        // called from a live wheel/touch event.
+        tryConsumeQueuedInput();
       });
     }
 
@@ -257,23 +271,50 @@ export function ProjectsCarousel() {
     // first touchmove after locking, producing a huge bogus delta.
     function onTouchStart(e: TouchEvent) {
       state.touchLastY = e.touches[0].clientY;
+      state.touchCoasting = false;
     }
 
     function onTouchMove(e: TouchEvent) {
       const y = e.touches[0].clientY;
       const delta = state.touchLastY - y;
       state.touchLastY = y;
+
+      // step()/release() just fired mid-gesture: once a touchmove in this
+      // same finger contact has been preventDefault-ed, Chrome will NOT
+      // resume native scrolling for the rest of that contact even after we
+      // unlock and hand back to Lenis — it only re-evaluates scrollability
+      // on the next touchstart. Keep driving real scroll by hand off the
+      // same finger movement until it lifts.
+      if (state.touchCoasting) {
+        e.preventDefault();
+        const lenis = getActiveLenis();
+        if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop + delta, { immediate: true, force: true });
+        return;
+      }
+
       if (!state.locked) return;
       e.preventDefault();
       e.stopPropagation();
-      if (performance.now() < state.cooldownUntil) return;
+      // Unlike wheel deltaY, a touchmove delta is the finger's own real,
+      // instantaneous movement, not synthetic trackpad momentum — so unlike
+      // onWheel below, this doesn't wait out state.cooldownUntil before
+      // accumulating. tryConsumeQueuedInput() already won't act on it until
+      // state.animating clears; withholding it here too on top of that just
+      // threw away real swipe distance and made a continuous swipe stall.
       state.touchAccum += delta;
       tryConsumeQueuedInput();
+      if (!state.locked) state.touchCoasting = true;
+    }
+
+    function onTouchEnd() {
+      state.touchCoasting = false;
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
     window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
 
     // Mobile browser chrome (the URL bar) hiding/showing resizes the
     // *visible* viewport without always firing a 'resize' event — that alone
@@ -354,6 +395,8 @@ export function ProjectsCarousel() {
       window.removeEventListener('wheel', onWheel, true);
       window.removeEventListener('touchstart', onTouchStart, true);
       window.removeEventListener('touchmove', onTouchMove, true);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('resize', refreshTrigger);
       window.removeEventListener('orientationchange', refreshTrigger);
       window.visualViewport?.removeEventListener('resize', refreshTrigger);

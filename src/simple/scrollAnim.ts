@@ -122,8 +122,14 @@ export const PROJECTS_CAROUSEL = {
  * through the pin's spacer, same as the other three sections.
  */
 export const HERO_FACE_POP = {
-  /** px of wheel deltaY / touch drag to go from fully hidden to fully risen (or risen to sunk) — half this for each leg of the cycle. */
-  cyclePx: 420,
+  /**
+   * px of wheel deltaY / touch drag to go from fully hidden to fully risen
+   * (or risen to sunk) — half this for each leg of the cycle. Sized well
+   * under a typical one-handed mobile swipe's travel (~250-400px) so the
+   * *whole* rise-and-sink completes within one continuous swipe instead of
+   * needing a second one to finish.
+   */
+  cyclePx: 260,
   /** Artificial scroll distance GSAP's pin spacer reserves for the hero — release() jumps straight through it once the cycle finishes. */
   pinDistance: 500,
 } as const;
