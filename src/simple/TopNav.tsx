@@ -86,14 +86,19 @@ export function TopNav() {
           whether anything) renders in them. */}
       <span className="hidden justify-self-start sm:block">{dateline}</span>
 
-      <nav className="flex min-w-0 flex-1 items-center gap-x-3 overflow-x-auto whitespace-nowrap sm:flex-none sm:flex-wrap sm:justify-center sm:justify-self-center sm:gap-x-6 sm:overflow-visible sm:whitespace-normal">
+      {/* mask-image fades the last ~28px of the scrollable row to hint more
+          links sit off-screen — without it a hard-clipped edge reads as "the
+          nav ends here", not "swipe for more". no-scrollbar (globals.css)
+          hides the OS scrollbar track/thumb that would otherwise draw as a
+          stray line directly under the links. */}
+      <nav className="no-scrollbar flex min-w-0 flex-1 items-center gap-x-4 overflow-x-auto whitespace-nowrap pr-7 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:flex-none sm:flex-wrap sm:justify-center sm:justify-self-center sm:gap-x-6 sm:overflow-visible sm:whitespace-normal sm:pr-0 sm:[mask-image:none]">
         {NAV.map((item) => (
           <a
             key={item.id}
             href={item.href}
             aria-current={active === item.id ? 'true' : undefined}
-            className={`flex-shrink-0 font-semibold transition-colors duration-300 hover:text-rust ${
-              active === item.id ? 'text-rust' : ''
+            className={`flex-shrink-0 rounded-full px-2.5 py-1 font-semibold transition-colors duration-300 hover:text-rust sm:rounded-none sm:px-0 sm:py-0 ${
+              active === item.id ? 'bg-rust/10 text-rust sm:bg-transparent' : ''
             }`}
           >
             {item.label}

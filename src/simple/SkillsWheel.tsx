@@ -176,8 +176,18 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
       // everything shrinks together, so the ring-outside-circle relationship
       // (RING_RATIO) and the pill-to-pill spacing both stay proportionally
       // identical to the full-size design, just smaller.
-      const idealRingR = rect.width - CHIP_WIDTH / 2 - EDGE_MARGIN;
-      const neededHalfHeight = idealRingR * Math.sin(maxAngleRad) + CHIP_HEIGHT / 2 + EDGE_MARGIN;
+      // Chip size is read back from CSS (--chip-w/-h, set responsively in the
+      // JSX below) rather than the CHIP_WIDTH/CHIP_HEIGHT constants directly —
+      // mobile uses smaller pills than desktop so verticalStep (below) clears
+      // each pill's own height by a comfortable margin even when the ring
+      // window itself is narrow; using the constants here would size the ring
+      // for desktop-sized pills while actually rendering the smaller mobile
+      // ones, wasting the exact slack this is meant to create.
+      const computedStyle = getComputedStyle(windowEl!);
+      const chipW = parseFloat(computedStyle.getPropertyValue('--chip-w')) || CHIP_WIDTH;
+      const chipH = parseFloat(computedStyle.getPropertyValue('--chip-h')) || CHIP_HEIGHT;
+      const idealRingR = rect.width - chipW / 2 - EDGE_MARGIN;
+      const neededHalfHeight = idealRingR * Math.sin(maxAngleRad) + chipH / 2 + EDGE_MARGIN;
       const availableHalfHeight = rect.height / 2;
       const wheelScale = Math.max(0.55, Math.min(1, availableHalfHeight / neededHalfHeight));
       ringR = idealRingR * wheelScale;
@@ -559,14 +569,28 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
             used to start at the very top of the section (0px below the
             nav), and a pill riding near the top of the arc rides right up
             against that line with no breathing room. */}
-        <div className="absolute inset-x-0 bottom-0 top-6 mx-auto w-[calc(100%+1rem)] -mr-4 sm:top-8 sm:w-[calc(100%+2rem)] sm:-mr-8 lg:w-[calc(100%+3rem)] lg:-mr-12">
+        <div
+          // Pill-chip size and the ring window's own width cap, as CSS custom
+          // properties rather than plain constants — measure() (above) reads
+          // --chip-w/-h back via getComputedStyle so the ring geometry always
+          // matches whichever breakpoint is actually rendering. Mobile gets
+          // smaller pills AND a wider cap than the original desktop-only
+          // formula allowed: without shrinking the pills too, capping the
+          // window's width alone (to keep it clear of the icon column) left
+          // the ring radius too small for full-size pills to clear each
+          // other's height at the same fixed angular spacing — pills
+          // overlapped vertically even though they no longer ran into the
+          // icons. Desktop's --ring-cap is 100% (a no-op) since the original
+          // svh-based formula never needed capping there.
+          className="absolute inset-x-0 bottom-0 top-6 mx-auto w-[calc(100%+1rem)] -mr-4 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-cap:60%] sm:top-8 sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-cap:100%] lg:w-[calc(100%+3rem)] lg:-mr-12"
+        >
           {/* paddingTop is the heading's own measured height (set as
               --skills-heading-h below) rather than a guessed value —
               this row now spans the section's full height (see the
               heading wrapper above), so without an exact offset here the
               centered icon grid crept up under the heading. */}
           <div
-            className="absolute inset-y-0 left-0 flex w-2/3 items-center justify-center overflow-hidden"
+            className="absolute inset-y-0 left-0 flex w-24 items-center justify-start overflow-hidden sm:w-2/3 sm:justify-center"
             style={{ paddingTop: 'var(--skills-heading-h, 0px)' }}
           >
             {clusters.map((cluster, i) => {
@@ -579,14 +603,15 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                   ref={(node) => {
                     illustrationRefs.current[i] = node;
                   }}
-                  // content-center: grid rows default to stretching across
-                  // this box's full height (which now spans the whole
-                  // section — see the heading-wrapper comment above), which
-                  // pushed a short 2-row icon grid's rows far apart. Packing
-                  // rows at the vertical center instead, plus a tighter
-                  // gap-y than gap-x, brings the top row down closer to the
-                  // bottom one.
-                  className="absolute inset-0 grid grid-cols-3 content-center place-items-center gap-x-6 gap-y-10 px-8 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-14 sm:px-12"
+                  // Below sm: a single left-aligned column (flex-col) instead
+                  // of a grid — narrow phones don't have the width for even 3
+                  // columns without crowding the ring window next to it. At sm
+                  // and up: back to the original centered grid. content-center
+                  // (grid rows default to stretching across this box's full
+                  // height — see the heading-wrapper comment above — which
+                  // pushed a short 2-row icon grid's rows far apart) packs rows
+                  // at the vertical center instead.
+                  className="absolute inset-0 flex flex-col items-start justify-center gap-y-5 pl-1 sm:grid sm:grid-cols-4 sm:content-center sm:place-items-center sm:gap-x-8 sm:gap-y-14 sm:px-12 sm:pl-0"
                   style={{ opacity: i === activeIndex ? 1 : 0 }}
                   aria-hidden={i !== activeIndex}
                 >
@@ -606,14 +631,16 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
             ref={windowRef}
             className="absolute right-0 top-1/2 -translate-y-1/2 overflow-hidden"
             style={{
-              // Capped against a share of the row's own width, not just
-              // `30svh` — on a narrow-but-tall phone, svh (a height unit) can
-              // easily exceed the third of the row actually left over after
-              // the icon grid's own `w-2/3`, running the two into each other.
-              // measure() reads this element's real rendered width back out
-              // afterward, so the ring/pill geometry always follows whichever
-              // branch of this min() actually won.
-              width: `min(calc(30svh * ${RING_RATIO} + ${CHIP_WIDTH / 2 + EDGE_MARGIN + 20}px), 36%)`,
+              // Capped against --ring-cap (a share of the row's own width,
+              // set responsively above) rather than just `30svh` — on a
+              // narrow-but-tall phone, svh (a height unit) can easily exceed
+              // the space actually left over next to the icon column,
+              // running the two into each other. --chip-w (also set above)
+              // keeps the "+ pill half-width" term matching whichever pill
+              // size is actually rendering. measure() reads this element's
+              // real rendered width back out afterward, so the ring/pill
+              // geometry always follows whichever branch of this min() won.
+              width: `min(calc(30svh * ${RING_RATIO} + (var(--chip-w) / 2 + ${EDGE_MARGIN + 20}px)), var(--ring-cap, 36%))`,
               height: '100%',
             }}
           >
@@ -674,8 +701,8 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                 }}
                 className="absolute flex items-center justify-center rounded-md border border-rust/50 bg-beige px-1 text-center dark:bg-brown"
                 style={{
-                  width: `calc(var(--wheel-scale, 1) * ${CHIP_WIDTH}px)`,
-                  height: `calc(var(--wheel-scale, 1) * ${CHIP_HEIGHT}px)`,
+                  width: 'calc(var(--wheel-scale, 1) * var(--chip-w))',
+                  height: 'calc(var(--wheel-scale, 1) * var(--chip-h))',
                   left: 0,
                   top: 0,
                   opacity: 0,
@@ -684,7 +711,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                 <span
                   lang="en"
                   className="w-full min-w-0 hyphens-auto break-words font-rajdhani font-semibold uppercase leading-[1.15] tracking-wide text-brown dark:text-beige"
-                  style={{ fontSize: `calc(var(--wheel-scale, 1) * ${CHIP_FONT}px)` }}
+                  style={{ fontSize: 'calc(var(--wheel-scale, 1) * var(--chip-font))' }}
                 >
                   {flatItem.text}
                 </span>

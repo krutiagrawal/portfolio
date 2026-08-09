@@ -390,7 +390,17 @@ export function ProjectsCarousel() {
           >
             <SectionHeading kicker="Featured Work" title="Projects" />
 
-            <div className="mb-8 flex flex-wrap gap-3" role="tablist" aria-label="Select a featured project">
+            {/* Below sm: a single scrollable row (no-scrollbar + a right-edge
+                fade, same treatment as TopNav) instead of flex-wrap — three
+                pills at comfortable tap-target padding don't fit a narrow
+                phone's width on one line, and wrapping FactoryShield onto its
+                own second row read as broken/misaligned. At sm and up, back
+                to the original wrapping row since there's room for it. */}
+            <div
+              className="no-scrollbar mb-8 flex flex-nowrap gap-2 overflow-x-auto whitespace-nowrap pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:flex-wrap sm:gap-3 sm:overflow-visible sm:whitespace-normal sm:pr-0 sm:[mask-image:none]"
+              role="tablist"
+              aria-label="Select a featured project"
+            >
               {PROJECTS.map((p, i) => (
                 <button
                   key={p.id}
@@ -398,7 +408,7 @@ export function ProjectsCarousel() {
                   role="tab"
                   aria-selected={i === activeIndex}
                   onClick={() => handlePillClick(i)}
-                  className={`border px-4 py-2 font-rajdhani text-xs font-semibold uppercase tracking-[0.2em] transition-colors duration-300 ${
+                  className={`flex-shrink-0 border px-3 py-1.5 font-rajdhani text-[0.65rem] font-semibold uppercase tracking-[0.12em] transition-colors duration-300 sm:px-4 sm:py-2 sm:text-xs sm:tracking-[0.2em] ${
                     i === activeIndex
                       ? 'border-rust bg-rust text-beige'
                       : 'border-rust/30 text-brown/60 hover:border-rust/60 dark:text-beige/60'

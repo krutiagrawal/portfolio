@@ -2,6 +2,7 @@
 
 import { ThemeProvider } from './theme/ThemeProvider';
 import { ScrollReveal } from './ScrollReveal';
+import { PullToRefresh } from './PullToRefresh';
 import { TopNav } from './TopNav';
 import { Masthead } from './Masthead';
 import { About } from './About';
@@ -17,6 +18,7 @@ import { SCROLL_CONTENT_ID } from './scrollAnim';
 export function SimplePortfolio() {
   return (
     <ThemeProvider>
+      <PullToRefresh />
       {/* Lenis observes this element's size (via ResizeObserver) to recompute
           scroll bounds as content changes — e.g. web fonts finishing load. */}
       <div id={SCROLL_CONTENT_ID}>

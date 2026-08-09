@@ -310,3 +310,16 @@ input:focus {
 .dialog-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(179, 80, 44, 0.7);
 }
+
+/* Fully hides the scrollbar on an intentionally-scrollable row (the mobile
+   TopNav, the Projects pill row) where a visible track/thumb would read as
+   a stray line under the content rather than as a scroll affordance — the
+   horizontal scroll itself is still there, just not drawn as an OS widget. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

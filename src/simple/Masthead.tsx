@@ -474,25 +474,34 @@ export function Masthead() {
           exactly what happened here. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none bottom-0 inset-x-0 mx-auto w-fit h-[60svh] max-w-[92vw] sm:h-[64svh] lg:h-[72svh]"
+        // Below sm: width-driven (w-full, h-auto) so the photo spans the
+        // entire mobile viewport edge to edge, its height simply following
+        // the source image's own aspect ratio — bigger and, since there's no
+        // height constraint to letterbox against, no leftover empty space
+        // above/below it either. At sm and up there's room to keep the
+        // original height-driven sizing instead, since a full-viewport-width
+        // image would render disproportionately tall/zoomed on a wide screen.
+        className="pointer-events-none bottom-0 inset-x-0 mx-auto w-full h-auto max-w-none sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
         style={{
           position: !reducedMotion && pinned ? 'fixed' : 'absolute',
           transform: `translateY(${reducedMotion || locked ? '0%' : '100%'})`,
           transition: reducedMotion ? undefined : `transform ${HERO_FACE_POP.duration}s ${HERO_FACE_POP.ease}`,
         }}
       >
-        {/* object-bottom (not the object-contain default of centered) — the
-            box is portrait (tall, narrow, sized for a "rise from the bottom
-            edge" reveal) but the source photo is landscape, so contain-fit
-            has real headroom to place vertically; centering it split that
-            headroom evenly above AND below, leaving the face floating with a
-            gap under it instead of flush against the box's (viewport's)
-            bottom edge. */}
+        {/* object-bottom (not the object-contain default of centered) — at
+            sm and up the box is portrait (tall, narrow, sized for a "rise
+            from the bottom edge" reveal) but the source photo is landscape,
+            so contain-fit has real headroom to place vertically; centering it
+            split that headroom evenly above AND below, leaving the face
+            floating with a gap under it instead of flush against the box's
+            (viewport's) bottom edge. Below sm the box is width-driven
+            (h-auto) so there's no such headroom to begin with — object-fit is
+            inert there, harmless to leave on. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/profile-peek.png"
           alt=""
-          className="h-full w-auto max-w-full object-contain object-bottom"
+          className="h-auto w-full object-contain object-bottom sm:h-full sm:w-auto sm:max-w-full"
           draggable={false}
         />
       </div>
