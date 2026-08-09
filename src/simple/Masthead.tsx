@@ -96,6 +96,15 @@ export function Masthead() {
   useEffect(() => {
     if (reducedMotion) return;
     gsap.registerPlugin(ScrollTrigger);
+    // Mobile browsers resize the *visible* viewport (address bar collapsing/
+    // expanding) continuously WHILE the user is mid-scroll-gesture — GSAP's
+    // own default reflex is to refresh (recompute) every ScrollTrigger on
+    // any window resize, which for a currently-scrubbing pin resets its
+    // reference frame mid-gesture and can leave it stuck rather than merely
+    // jittery. This tells GSAP to recognize and ignore that specific mobile-
+    // chrome-driven resize signature (small height change, same width)
+    // instead of blindly refreshing on it.
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const section = heroRef.current;
     const face = faceRef.current;
     const scrollerEl = document.getElementById(SCROLL_ROOT_ID);
@@ -134,23 +143,24 @@ export function Masthead() {
       duration: 0.5,
     });
 
-    // Mobile browser chrome (the URL bar) hiding/showing as the page scrolls
-    // resizes the *visible* viewport without necessarily firing a 'resize'
-    // event on every browser — that alone can leave this pin's start/end
-    // scroll offsets stale, causing it to engage/release at the wrong point.
-    // Re-measuring on both 'resize' and 'orientationchange', plus the Visual
-    // Viewport API where available, keeps the pin's math matching what's
-    // actually on screen.
-    function refresh() {
-      ScrollTrigger.refresh();
-    }
-    window.addEventListener('resize', refresh);
-    window.addEventListener('orientationchange', refresh);
-    window.visualViewport?.addEventListener('resize', refresh);
+    // Deliberately NOT refreshing on 'resize'/'orientationchange'/visualViewport
+    // resize here, unlike the other pinned sections: those hold scroll
+    // completely still while pinned (Lenis stopped), so a refresh mid-pin is
+    // harmless. This hero's pin is a continuous SCRUB with real scrolling
+    // happening underneath it the whole time — refreshing (recomputing the
+    // trigger's start/end) while scrollTop is actively changing resets its
+    // reference frame mid-gesture, which on mobile (where the address bar
+    // collapsing fires resize events constantly WHILE scrolling) could freeze
+    // the scrub partway and never let it complete. ignoreMobileResize (set
+    // above) already teaches GSAP's own internal refresh to ignore the
+    // address-bar case; a stale width-driven measurement from an actual
+    // orientation change is a rare, low-stakes cosmetic mismatch by
+    // comparison, not worth reintroducing that risk to correct for.
 
     // Returning to this page via the back/forward cache can leave the
     // pin/scrub's cached start/end measurements stale relative to whatever
-    // scroll position the browser restored — refreshing resyncs them.
+    // scroll position the browser restored — refreshing resyncs them. This
+    // is a one-time event, not a continuous-scroll hazard like the above.
     function onPageShow(e: PageTransitionEvent) {
       if (!e.persisted) return;
       ScrollTrigger.refresh();
@@ -158,9 +168,6 @@ export function Masthead() {
     window.addEventListener('pageshow', onPageShow);
 
     return () => {
-      window.removeEventListener('resize', refresh);
-      window.removeEventListener('orientationchange', refresh);
-      window.visualViewport?.removeEventListener('resize', refresh);
       window.removeEventListener('pageshow', onPageShow);
       tl.scrollTrigger?.kill();
       tl.kill();

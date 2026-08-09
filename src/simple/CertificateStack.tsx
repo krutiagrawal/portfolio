@@ -66,6 +66,10 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
     if (!section) return;
 
     gsap.registerPlugin(ScrollTrigger);
+    // See Masthead's identical comment: teaches GSAP's own internal
+    // resize-triggered refresh to ignore the mobile address-bar-collapsing
+    // resize signature instead of blindly refreshing on it.
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const scroller = scrollerEl ?? undefined;
 
     function goTo(index: number, opts: { instant?: boolean } = {}) {

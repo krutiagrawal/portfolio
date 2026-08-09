@@ -131,6 +131,10 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
     if (!section || !windowEl) return;
 
     gsap.registerPlugin(ScrollTrigger);
+    // See Masthead's identical comment: teaches GSAP's own internal
+    // resize-triggered refresh to ignore the mobile address-bar-collapsing
+    // resize signature instead of blindly refreshing on it.
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const scroller = scrollerEl ?? undefined;
 
     // Mutable (not const): measure() below narrows this for mobile via the
