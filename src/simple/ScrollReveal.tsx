@@ -198,7 +198,14 @@ export function ScrollReveal() {
             gsap.to(layer, {
               yPercent: rate,
               ease: 'none',
-              scrollTrigger: { trigger: hero, scroller, start: 'top top', end: 'bottom top', scrub: true },
+              // scrub: 0.5, not `true`. The hero traps every wheel/touch event
+              // for the whole time it is pinned, so scrollTop does not move at
+              // all until its release() jumps it straight through the pin's
+              // spacer in one go. A hard-linked scrub applies that entire jump
+              // on a single frame — a visible jolt of the masthead text at the
+              // exact moment scroll is handed back. Half a second of catch-up
+              // smooths it into the same motion the photo's sink is making.
+              scrollTrigger: { trigger: hero, scroller, start: 'top top', end: 'bottom top', scrub: 0.5 },
             });
           });
         }

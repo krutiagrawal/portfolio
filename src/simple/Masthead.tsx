@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { DoubleRule } from './DoubleRule';
-import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID, getActiveLenis } from './scrollAnim';
+import { HERO_FACE_POP, PARALLAX, SCROLL_ROOT_ID, STEP_COOLDOWN_MS, getActiveLenis } from './scrollAnim';
 
 const NAME_EN = 'KRUTI AGRAWAL';
 const NAME_HI = 'कृति अग्रवाल';
@@ -65,11 +65,11 @@ export function Masthead() {
   );
 
   // Bilingual crossfade pauses (locked to English) once the hero actually
-  // starts departing the viewport (past the midpoint of the reveal cycle,
-  // photo on its way back down, not still rising — the name is still front
-  // and center during the rise, with no reason to freeze) — so it doesn't
-  // visually fight the parallax/fade-out on the way out. Driven directly off
-  // the cycle's own progress in the effect below.
+  // starts departing the viewport — i.e. from the sink step onward, not
+  // while the photo is rising: the name is still front and center during
+  // the rise, with no reason to freeze. Past that point it would only be
+  // fighting the parallax/fade-out on the way out. Set directly by the
+  // pop/sink steps in the effect below.
   const [departing, setDeparting] = useState(false);
 
   useEffect(() => {
@@ -82,24 +82,32 @@ export function Masthead() {
     if (departing) setShowHindi(false);
   }, [departing]);
 
-  // The face-peek's rise-and-sink: pins the hero (like CertificateStack/
+  // The face-peek's pop-and-sink: pins the hero (like CertificateStack/
   // SkillsWheel/ProjectsCarousel) and traps wheel/touch input while pinned,
-  // driving `progress` (0..1) directly off the raw accumulated delta rather
-  // than in discrete steps — 0→0.5 rises the photo, 0.5→1 sinks it back
-  // down, continuously and reversibly in one motion (scrolling back up
-  // unwinds it exactly). Once progress reaches either end, release() hands
-  // scroll back and jumps through the pin's spacer so the page continues
-  // normally, same as the other three sections' own release().
+  // moving the photo between exactly two resting positions — fully hidden
+  // below the bottom edge (yPercent 100) and fully risen flush against it
+  // (yPercent 0). One gesture pops it all the way up and *holds* it there;
+  // the next sinks it back down and releases scroll in the same tick, so the
+  // page starts moving while the photo is still on its way down.
   //
-  // An earlier version drove this off GSAP's `scrub` tied directly to real
-  // scroll position instead of trapping input — simpler in principle, but on
-  // real mobile browsers it could get stuck partway: the address bar
-  // collapsing/expanding fires viewport-resize events continuously mid-
-  // scroll, and a scrub whose pin is still resolving real scrollTop changes
-  // underneath it doesn't tolerate that nearly as well as the trap-and-drive
-  // pattern the other three sections already use successfully. Falling back
-  // to that same proven architecture here instead of continuing to patch the
-  // scrub approach blind.
+  // Two earlier versions failed in instructive ways, which is why it looks
+  // like this:
+  //
+  //   1. GSAP `scrub` tied straight to real scroll position. On real mobile
+  //      browsers it got stuck partway: the address bar collapsing/expanding
+  //      fires viewport-resize events continuously mid-scroll, and a scrub
+  //      whose pin is still resolving real scrollTop changes underneath it
+  //      doesn't tolerate that nearly as well as trapping input does.
+  //   2. Trap-and-drive (which fixed that), but driving a continuous 0..1
+  //      progress value off the raw accumulated delta. That made how far the
+  //      photo rose a direct function of how hard the user flicked: one
+  //      mouse-wheel notch left it stalled ~77% of the way up and simply
+  //      sitting there, while one trackpad/touch swipe ran the whole rise
+  //      *and* sink inside ~200ms. Both read as "the head never pops up".
+  //
+  // So: trap-and-drive, but with discrete threshold-triggered steps instead
+  // of a scrubber — exactly what the other three pinned sections already do.
+  // The travel distance is now fixed by the animation, not by the input.
   useEffect(() => {
     if (reducedMotion) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -118,19 +126,21 @@ export function Masthead() {
     // element's transform came from anywhere but GSAP.
     gsap.set(face, { yPercent: 100, opacity: 1 });
 
-    const state = { locked: false, progress: 0, touchLastY: 0, touchCoasting: false };
-
-    // Maps progress (0..1) to yPercent: rises over the first half, sinks
-    // back over the second. A short tween (not gsap.set) so a burst of
-    // wheel/touch events lands as one smooth motion instead of visibly
-    // ticking between exact positions; `overwrite: true` keeps rapid
-    // successive calls from queuing up a backlog of tweens.
-    function applyProgress() {
-      const yPercent =
-        state.progress <= 0.5 ? 100 - (state.progress / 0.5) * 100 : ((state.progress - 0.5) / 0.5) * 100;
-      gsap.to(face, { yPercent, duration: 0.15, ease: 'power1.out', overwrite: true });
-      setDeparting(state.progress > 0.5);
-    }
+    const state = {
+      locked: false,
+      /** The photo's only two positions: false = hidden below the edge, true = flush against it. */
+      risen: false,
+      /** 1 = the pin engaged on the way down (onEnter), -1 = on the way back up (onEnterBack). */
+      entryDir: 1 as 1 | -1,
+      animating: false,
+      wheelAccum: 0,
+      touchAccum: 0,
+      touchLastY: 0,
+      /** One finger contact fires at most one step — see onTouchMove. */
+      touchStepped: false,
+      touchCoasting: false,
+      cooldownUntil: 0,
+    };
 
     function unlock() {
       state.locked = false;
@@ -143,77 +153,127 @@ export function Masthead() {
       if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
     }
 
-    // Releasing jumps straight through the pin's spacer instead of leaving a
-    // dead zone of empty scroll distance to scroll through by hand.
+    // Hands scroll back to the page. Two parts, both load-bearing:
+    //   - land exactly on the pin's own edge. A pinned element sits in the
+    //     same visual place across its entire pin range, so this jump through
+    //     the spacer is invisible; it just skips the dead zone of empty
+    //     scroll distance the pin reserved, same as the other three sections.
+    //   - then actually depart. Without the second scrollTo the page would
+    //     sit perfectly still after a mouse-wheel notch — that notch's delta
+    //     was already consumed by the step that triggered this release, so
+    //     there is no leftover momentum to carry the page — and the photo
+    //     would sink in a motionless page instead of the two reading as one
+    //     motion. Lenis abandons a timed scrollTo as soon as real input
+    //     arrives, so a still-moving wheel or finger just takes over.
     function release(edge: 'start' | 'end') {
       unlock();
-      if (scrollerEl && trigger) {
-        const target = edge === 'end' ? trigger.end : trigger.start;
-        const lenis = getActiveLenis();
-        if (lenis) {
-          lenis.scrollTo(target, { immediate: true, force: true });
-        } else {
-          scrollerEl.scrollTop = target;
-        }
+      if (!scrollerEl || !trigger) return;
+      const target = edge === 'end' ? trigger.end : trigger.start;
+      const lenis = getActiveLenis();
+      if (!lenis) {
+        scrollerEl.scrollTop = target;
         ScrollTrigger.update();
+        return;
       }
+      lenis.scrollTo(target, { immediate: true, force: true });
+      ScrollTrigger.update();
+      const handoff = Math.round(window.innerHeight * HERO_FACE_POP.handoffViewportFraction);
+      lenis.scrollTo(edge === 'end' ? target + handoff : target - handoff, {
+        duration: HERO_FACE_POP.sinkDuration,
+      });
     }
 
-    function lock() {
+    function lock(entryDir: 1 | -1) {
       state.locked = true;
-      // onEnter always represents arriving from above (scrolling down into
-      // a fresh hero), so the cycle should always restart fully hidden here
-      // — mirroring rearmOnReentry's explicit progress=1 for the opposite
-      // (onEnterBack) direction. Without this, a leftover progress value
-      // from a previous release() (which doesn't clamp progress back to an
-      // edge, only leaves it just shy of the boundary it bailed at) meant
-      // the very next lock could start mid-cycle, a hair-trigger release
-      // and the biggest source of the "stuck" feel reported on mobile.
-      state.progress = 0;
-      applyProgress();
+      state.entryDir = entryDir;
+      // Whichever direction the pin engaged from, the cycle always restarts
+      // fully hidden — the pop *is* the reveal, in both directions. Resetting
+      // explicitly (rather than inheriting whatever the last release left
+      // behind) is what stopped the hair-trigger "already half done" lock
+      // that was the biggest source of the stuck feel reported on mobile.
+      state.risen = false;
+      state.animating = false;
+      state.wheelAccum = 0;
+      state.touchAccum = 0;
+      state.touchStepped = false;
+      state.cooldownUntil = 0;
+      setDeparting(false);
+      // An earlier pop tween can still be in flight if the hero was left by a
+      // TopNav anchor or keyboard mid-rise (onLeave unlocks but doesn't stop
+      // the tween); without killing it, gsap.set below would be immediately
+      // overwritten and the photo would finish popping with no gesture.
+      gsap.killTweensOf(face);
+      gsap.set(face, { yPercent: 100 });
       if (scrollerEl) scrollerEl.style.touchAction = 'none';
-      getActiveLenis()?.stop();
+      const lenis = getActiveLenis();
+      lenis?.stop();
+      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
     }
 
-    // How many px of wheel deltaY / touch drag it takes to go from fully
-    // hidden to fully risen (or risen to sunk) — half of this for each leg.
-    const CYCLE_PX = HERO_FACE_POP.cyclePx;
+    function pop() {
+      state.risen = true;
+      state.animating = true;
+      // Re-arms roughly 0.75s after the gesture: the rise itself, plus the
+      // shared quiet buffer that keeps trackpad/OS momentum from the same
+      // physical flick from reading as a second, distinct gesture.
+      state.cooldownUntil = performance.now() + HERO_FACE_POP.duration * 1000 + STEP_COOLDOWN_MS;
+      setDeparting(false);
+      gsap.to(face, {
+        yPercent: 0,
+        duration: HERO_FACE_POP.duration,
+        ease: HERO_FACE_POP.ease,
+        overwrite: true,
+        onComplete: () => {
+          state.animating = false;
+        },
+      });
+    }
 
-    function step(delta: number) {
-      const prev = state.progress;
-      const next = prev + delta / CYCLE_PX;
-      if (next > 1) {
-        release('end');
-        return;
+    function sinkAndRelease(direction: 1 | -1) {
+      state.risen = false;
+      // Freezes the EN/HI name crossfade to English for the way out, so it
+      // isn't visually fighting the hero's parallax/fade as it departs.
+      setDeparting(true);
+      gsap.to(face, {
+        yPercent: 100,
+        duration: HERO_FACE_POP.sinkDuration,
+        ease: HERO_FACE_POP.sinkEase,
+        overwrite: true,
+      });
+      // Deliberately the same tick as the sink: the photo going back down and
+      // the page starting to scroll are meant to read as one continuous move.
+      release(direction === 1 ? 'end' : 'start');
+    }
+
+    /** Returns false if the gesture couldn't be spent yet (a step is still animating). */
+    function step(direction: 1 | -1) {
+      if (state.animating) return false;
+      if (state.risen) {
+        sinkAndRelease(direction);
+        return true;
       }
-      if (next < 0) {
-        release('start');
-        return;
-      }
-      // A single chunky wheel notch (or a fast touch drag) can easily jump
-      // clean over 0.5 — the exact, single-point peak where the photo is
-      // fully risen — landing on either side of it without ever rendering
-      // it. Since applyProgress()'s rise/sink mapping is symmetric around
-      // 0.5, two points equidistant from it look identical (which is what
-      // made the reveal look small/"bouncy": both this step's target and
-      // the previous one could be, say, 0.43 and 0.57 — nowhere near as
-      // tall as the true peak at 0.5 both sit close to). Clamping to 0.5
-      // whenever a step would cross it guarantees the fully-risen frame
-      // always actually renders before continuing on, regardless of how
-      // coarse the input is.
-      if ((prev < 0.5 && next > 0.5) || (prev > 0.5 && next < 0.5)) {
-        state.progress = 0.5;
-      } else {
-        state.progress = next;
-      }
-      applyProgress();
+      // Continuing in the direction the pin was entered from means "show me
+      // the reveal". Reversing straight back out before it has played means
+      // the user is already heading the other way — hand scroll back rather
+      // than popping the photo up in their face on the way out.
+      if (direction === state.entryDir) pop();
+      else release(direction === 1 ? 'end' : 'start');
+      return true;
     }
 
     function onWheel(e: WheelEvent) {
       if (!state.locked) return;
       e.preventDefault();
-      e.stopImmediatePropagation();
-      step(e.deltaY);
+      e.stopPropagation();
+      // Unlike a touch delta, wheel deltaY carries synthetic trackpad/OS
+      // momentum from the same physical gesture that already fired a step, so
+      // it waits the cooldown out rather than accumulating through it.
+      if (performance.now() < state.cooldownUntil) return;
+      state.wheelAccum += e.deltaY;
+      if (Math.abs(state.wheelAccum) < HERO_FACE_POP.wheelThreshold) return;
+      const direction = state.wheelAccum > 0 ? 1 : -1;
+      state.wheelAccum = 0;
+      step(direction);
     }
 
     // Tracked unconditionally (not gated on state.locked) so it always
@@ -225,6 +285,8 @@ export function Masthead() {
     // wrong-direction jump.
     function onTouchStart(e: TouchEvent) {
       state.touchLastY = e.touches[0].clientY;
+      state.touchAccum = 0;
+      state.touchStepped = false;
       state.touchCoasting = false;
     }
 
@@ -249,13 +311,35 @@ export function Masthead() {
 
       if (!state.locked) return;
       e.preventDefault();
-      e.stopImmediatePropagation();
-      step(delta);
+      e.stopPropagation();
+
+      // One finger contact spends at most one step. The other pinned sections
+      // deliberately queue a long swipe's leftover distance so it can advance
+      // several cards, but this cycle only has two states — letting one swipe
+      // spend its leftover on a second step would pop the photo up and sink
+      // it again inside that single swipe, which is precisely the "it never
+      // popped up" behaviour being fixed here.
+      if (state.touchStepped) return;
+
+      // Unlike wheel deltaY this is the finger's own real movement, with no
+      // synthetic momentum to filter, so it accumulates through the cooldown.
+      state.touchAccum += delta;
+      if (Math.abs(state.touchAccum) < HERO_FACE_POP.touchThreshold) return;
+      const direction = state.touchAccum > 0 ? 1 : -1;
+      // A step still animating from the *previous* contact leaves the
+      // accumulated distance banked rather than discarding it, so a quick
+      // second swipe lands the moment the rise finishes instead of being
+      // silently eaten.
+      if (!step(direction)) return;
+      state.touchAccum = 0;
+      state.touchStepped = true;
       if (!state.locked) state.touchCoasting = true;
     }
 
     function onTouchEnd() {
       state.touchCoasting = false;
+      state.touchStepped = false;
+      state.touchAccum = 0;
     }
 
     window.addEventListener('wheel', onWheel, { passive: false, capture: true });
@@ -264,24 +348,26 @@ export function Masthead() {
     window.addEventListener('touchend', onTouchEnd, { passive: true });
     window.addEventListener('touchcancel', onTouchEnd, { passive: true });
 
-    // Re-entering from below (scrolling back up into the hero) re-arms the
-    // cycle from its fully-sunk resting state, so continuing to scroll up
-    // rises the photo again on the way out, mirroring how it first appeared.
-    function rearmOnReentry() {
-      state.locked = true;
-      state.progress = 1;
-      applyProgress();
-      if (scrollerEl) scrollerEl.style.touchAction = 'none';
-      const lenis = getActiveLenis();
-      if (lenis && scrollerEl) lenis.scrollTo(scrollerEl.scrollTop, { immediate: true, force: true });
+    // Mobile browser chrome (the URL bar) hiding/showing resizes the visible
+    // viewport without always firing a 'resize' event, which alone can leave
+    // this pin's start/end scroll offsets (captured at mount) stale. Same
+    // safety net the other three pinned sections already carry; the Visual
+    // Viewport listener catches what plain 'resize' misses on iOS Safari.
+    function refreshTrigger() {
+      ScrollTrigger.refresh();
     }
+    window.addEventListener('resize', refreshTrigger);
+    window.addEventListener('orientationchange', refreshTrigger);
+    window.visualViewport?.addEventListener('resize', refreshTrigger);
 
     // Safety net for leaving the hero's pin zone by any means OTHER than our
     // own wheel/touch-driven release() — a TopNav anchor link, a keyboard
     // PageDown/End, or a scrollbar drag all move scrollTop without ever
-    // firing 'wheel'/'touchmove'. onLeave is GSAP's own scroll-position-based
-    // callback (fires regardless of what moved scrollTop), so it's the one
-    // place that can always catch this and resync.
+    // firing 'wheel'/'touchmove'. onLeave/onLeaveBack are GSAP's own
+    // scroll-position-based callbacks (they fire regardless of what moved
+    // scrollTop), so they're the one place that can always catch this and
+    // resync — in both directions, since an anchor link out of a pinned hero
+    // is just as likely to exit upward as downward.
     function syncUnlockedFromExternalScroll() {
       if (!state.locked) return;
       state.locked = false;
@@ -300,9 +386,10 @@ export function Masthead() {
       pinType: 'fixed',
       start: 'top top',
       end: '+=' + HERO_FACE_POP.pinDistance,
-      onEnter: lock,
-      onEnterBack: rearmOnReentry,
+      onEnter: () => lock(1),
+      onEnterBack: () => lock(-1),
       onLeave: syncUnlockedFromExternalScroll,
+      onLeaveBack: syncUnlockedFromExternalScroll,
     });
 
     // Deliberately NOT locking immediately just because scrollTop is 0: the
@@ -324,8 +411,17 @@ export function Masthead() {
     function onPageShow(e: PageTransitionEvent) {
       if (!e.persisted) return;
       state.locked = false;
-      state.progress = 0;
-      applyProgress();
+      state.risen = false;
+      state.animating = false;
+      state.wheelAccum = 0;
+      state.touchAccum = 0;
+      state.touchStepped = false;
+      state.touchCoasting = false;
+      state.cooldownUntil = 0;
+      setDeparting(false);
+      // Same in-flight-tween guard as lock().
+      gsap.killTweensOf(face);
+      gsap.set(face, { yPercent: 100 });
       if (scrollerEl) scrollerEl.style.touchAction = '';
       getActiveLenis()?.start();
       ScrollTrigger.refresh();
@@ -338,6 +434,9 @@ export function Masthead() {
       window.removeEventListener('touchmove', onTouchMove, true);
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('resize', refreshTrigger);
+      window.removeEventListener('orientationchange', refreshTrigger);
+      window.visualViewport?.removeEventListener('resize', refreshTrigger);
       window.removeEventListener('pageshow', onPageShow);
       if (scrollerEl) scrollerEl.style.touchAction = '';
       trigger.kill();
@@ -348,7 +447,17 @@ export function Masthead() {
     <header
       ref={heroRef}
       data-reveal-hero
-      className="relative flex min-h-[100svh] w-full flex-col overflow-hidden border-b border-rust/25"
+      // No `border-b` here, deliberately — the hero/About divider lives on
+      // About's own `border-t` instead (src/simple/About.tsx). A border on
+      // THIS element paints outside its padding box, but `overflow-hidden`
+      // clips descendants AT the padding box, so the face-peek photo could
+      // never cover it: at full rise the border showed as a 1px rust/25
+      // hairline (rgb(227,193,169) over beige) between the photo and the
+      // bottom of the screen, and no amount of pushing the photo down could
+      // reach it. Moving the same line onto the next section puts it below
+      // the hero's bottom edge, where it is off-screen while the hero is
+      // pinned and looks identical once scrolled past.
+      className="relative flex min-h-[100svh] w-full flex-col overflow-hidden"
     >
       {/* A quick "peek" — sits earlier in the DOM than the rest of the hero's
           (static-positioned) content so those layers paint above it if they
@@ -376,7 +485,21 @@ export function Masthead() {
         // sm and up there's room to keep the original height-driven sizing
         // instead (aspect-auto turns the ratio back off, since h-* there is
         // an explicit height, not something to derive from width).
-        className="pointer-events-none absolute bottom-0 inset-x-0 mx-auto w-full aspect-[1536/1464] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
+        // `bottom` is a negative 1svh, not 0. Two reasons, and the unit is
+        // deliberate: `bottom: 0` resolves against the header's *padding*
+        // box, so the header's own 1px `border-b` sat underneath this box —
+        // leaving a measured hairline of border between the photo and the
+        // viewport bottom on every single breakpoint at full rise (plus up
+        // to another ~0.4px of sub-pixel rounding on fractional-height
+        // viewports). Overhanging the edge instead means the photo is
+        // cropped by the header's overflow-hidden rather than floated above
+        // the edge, which is what "sitting on the bottom of the screen" is
+        // supposed to look like. svh (not px) keeps that overhang the same
+        // *proportion* of the screen everywhere, matching how the box's own
+        // height is sized (64/72svh below), so it reads identically on a
+        // phone and a desktop instead of vanishing on one and gaping on the
+        // other.
+        className="pointer-events-none absolute bottom-[-1svh] inset-x-0 mx-auto w-full aspect-[1536/1464] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
         style={reducedMotion ? undefined : { opacity: 0 }}
       >
         {/* object-cover (not contain) below sm — see the box's own comment

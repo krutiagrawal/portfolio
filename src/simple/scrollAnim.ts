@@ -115,21 +115,42 @@ export const PROJECTS_CAROUSEL = {
 
 /**
  * Masthead's face-peek — the hero pins and traps wheel/touch input while
- * pinned (like CERTIFICATE_STACK/SKILLS_WHEEL/PROJECTS_CAROUSEL), driving a
- * continuous 0..1 progress value directly off the accumulated input instead
- * of discrete steps: 0→0.5 rises the photo, 0.5→1 sinks it back down, fully
- * reversible by reversing the input. Releasing at either end jumps straight
- * through the pin's spacer, same as the other three sections.
+ * pinned (like CERTIFICATE_STACK/SKILLS_WHEEL/PROJECTS_CAROUSEL), and the
+ * photo moves between exactly two resting positions: fully hidden below the
+ * bottom edge and fully risen flush against it. One gesture pops it all the
+ * way up and holds it there; the next sinks it back down and hands scroll on
+ * in the same motion.
+ *
+ * An earlier version instead scrubbed a continuous 0..1 progress value
+ * straight off the accumulated input distance (a `cyclePx` constant), which
+ * is why the head never actually reached the top: how far the photo rose was
+ * a direct function of how hard the user happened to flick. One mouse-wheel
+ * notch (~100px of deltaY against a 260px cycle) only bought ~38% of the
+ * cycle, so the photo simply stalled partway up and stayed there — while a
+ * single trackpad or touch swipe delivered 300px+ and ran the entire rise
+ * AND sink inside ~200ms. Both read as "it never popped up". Discrete,
+ * threshold-triggered steps decouple the travel distance from the input.
  */
 export const HERO_FACE_POP = {
+  /** Rise: fully hidden (yPercent 100) -> flush with the bottom edge (yPercent 0). */
+  duration: 0.45,
+  ease: 'power2.out',
+  /** The sink plays while scroll is already being handed back, so it leans out rather than in. */
+  sinkDuration: 0.45,
+  sinkEase: 'power2.in',
+  /** Minimum wheel deltaY (px) before a step fires; matches the other pinned sections. */
+  wheelThreshold: 45,
+  /** Minimum vertical touch drag (px) before a step fires. */
+  touchThreshold: 60,
   /**
-   * px of wheel deltaY / touch drag to go from fully hidden to fully risen
-   * (or risen to sunk) — half this for each leg of the cycle. Sized well
-   * under a typical one-handed mobile swipe's travel (~250-400px) so the
-   * *whole* rise-and-sink completes within one continuous swipe instead of
-   * needing a second one to finish.
+   * On the sink step, glide this fraction of a viewport past the pin's edge so
+   * the page visibly *starts moving* alongside the photo going down, instead
+   * of sitting perfectly still until the user scrolls again — a mouse-wheel
+   * notch has no momentum of its own left over once the step consumed it.
+   * Lenis abandons a timed scrollTo the moment real input arrives, so a
+   * still-moving wheel or finger just takes over from here.
    */
-  cyclePx: 260,
+  handoffViewportFraction: 0.55,
   /** Artificial scroll distance GSAP's pin spacer reserves for the hero — release() jumps straight through it once the cycle finishes. */
   pinDistance: 500,
 } as const;
@@ -173,7 +194,7 @@ export const SCROLL_CONTENT_ID = 'simple-scroll-content';
 type ActiveLenis = {
   stop: () => void;
   start: () => void;
-  scrollTo: (target: number, options?: { immediate?: boolean; force?: boolean }) => void;
+  scrollTo: (target: number, options?: { immediate?: boolean; force?: boolean; duration?: number }) => void;
 };
 
 let activeLenis: ActiveLenis | undefined;
