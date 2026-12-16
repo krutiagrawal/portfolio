@@ -61,7 +61,7 @@ export const PROJECTS: Project[] = [
     year: '2025',
     description:
       'An ERP dashboard built for a company performing third-party inspections of construction machinery — cranes and similar heavy equipment — and issuing the government-mandated certificates that keep them legally operational. The system manages inspection scheduling, records, and certificate issuance in one place.',
-    tech: ['Tech stack — add yours'],
+    tech: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Flask', 'PostgreSQL', 'SQLAlchemy', 'JWT auth', 'PDF generation', 'Playwright'],
     images: [
       '/projects/factoryshield/clients.png',
       '/projects/factoryshield/machinery.png',
