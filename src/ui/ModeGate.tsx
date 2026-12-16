@@ -1,10 +1,47 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Audiowide, Yatra_One } from 'next/font/google';
 import { audioEngine } from '@/audio/audioEngine';
 
 type Mode = 'immersive' | 'simple';
+
+const audiowide = Audiowide({ subsets: ['latin'], weight: '400', display: 'swap' });
+const yatra = Yatra_One({ subsets: ['devanagari', 'latin'], weight: '400', display: 'swap' });
+
+/** Live miniature of the Simple masthead: fixed rules and tagline, only the name swaps (as on the real page). */
+function MastheadPreview({ hindi }: { hindi: boolean }) {
+  const rule = (
+    <div>
+      <div style={{ height: 3, background: '#b5502b' }} />
+      <div style={{ height: 1, marginTop: 2, background: 'rgba(181,80,43,0.55)' }} />
+    </div>
+  );
+  return (
+    <div className="flex h-full w-full flex-col justify-center px-[4%]" style={{ containerType: 'inline-size' }}>
+      {rule}
+      <div className="relative" style={{ height: '23cqw' }}>
+        <span
+          className={`${audiowide.className} absolute inset-0 flex items-center justify-center whitespace-nowrap uppercase`}
+          style={{ color: '#b5502b', fontSize: '9.6cqw', opacity: hindi ? 0 : 1, transform: `translateY(${hindi ? -10 : 0}px)`, transition: 'opacity 500ms, transform 500ms' }}
+        >
+          Kruti Agrawal
+        </span>
+        <span
+          className={`${yatra.className} absolute inset-0 flex items-center justify-center whitespace-nowrap`}
+          style={{ color: '#b5502b', fontSize: '15cqw', opacity: hindi ? 1 : 0, transform: `translateY(${hindi ? 0 : 10}px)`, transition: 'opacity 500ms, transform 500ms' }}
+        >
+          कृति अग्रवाल
+        </span>
+      </div>
+      {rule}
+      <p className="mt-[2.2cqw] text-center font-mono uppercase" style={{ fontSize: '1.45cqw', letterSpacing: '0.32em', color: 'rgba(46,28,16,0.7)' }}>
+        AI Developer · Machine Learning &amp; Applied Systems
+      </p>
+    </div>
+  );
+}
 
 /**
  * The first screen: the viewport is split in two, one half per portfolio, each showing a real
@@ -79,9 +116,9 @@ export function ModeGate() {
         visible={visible}
         onHover={setHover}
         onPick={enter}
-        shots={['/preview/simple-en.jpg', '/preview/simple-hi.jpg']}
-        tick={nameTick}
-        swap
+        shots={[]}
+        tick={0}
+        preview={<MastheadPreview hindi={nameTick % 2 === 1} />}
         imgClass="object-contain"
         inset="inset-x-0 top-[6%] h-[34%] md:top-[9%] md:h-[46%]"
         bg="#f3e6d1"
@@ -114,7 +151,7 @@ function Half({
   bg,
   dark,
   light = false,
-  swap = false,
+  preview,
 }: {
   mode: Mode;
   eyebrow: string;
@@ -134,9 +171,9 @@ function Half({
   bg: string;
   dark: boolean;
   light?: boolean;
-  swap?: boolean;
+  preview?: ReactNode;
 }) {
-  const active = tick % shots.length;
+  const active = tick % Math.max(1, shots.length);
   return (
     <button
       onClick={() => onPick(mode)}
@@ -148,21 +185,21 @@ function Half({
       style={{ flexGrow: flex, background: bg, opacity: visible ? 1 : 0, transition: 'flex-grow 900ms cubic-bezier(.2,.7,.2,1), opacity 1000ms' }}
       aria-label={`${title}. ${cta}`}
     >
-      {shots.map((src, i) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={src}
-          src={src}
-          alt=""
-          draggable={false}
-          className={`absolute ${inset} h-full w-full ease-out ${swap ? 'transition-all duration-500' : 'transition-[opacity,transform] duration-[1600ms] group-hover:scale-[1.06]'} ${imgClass}`}
-          style={
-            swap
-              ? { opacity: i === active ? 1 : 0, transform: `translateY(${i === active ? 0 : i === 0 ? -10 : 10}px)` }
-              : { opacity: i === active ? 1 : 0, transform: 'scale(1.015)' }
-          }
-        />
-      ))}
+      {preview ? (
+        <div className={`absolute ${inset}`}>{preview}</div>
+      ) : (
+        shots.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            src={src}
+            alt=""
+            draggable={false}
+            className={`absolute ${inset} h-full w-full transition-[opacity,transform] duration-[1600ms] ease-out group-hover:scale-[1.06] ${imgClass}`}
+            style={{ opacity: i === active ? 1 : 0, transform: 'scale(1.015)' }}
+          />
+        ))
+      )}
       {/* legibility scrim */}
       <div
         className="absolute inset-0"
