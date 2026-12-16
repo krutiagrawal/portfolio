@@ -16,14 +16,17 @@ export function ModeGate() {
   const [leaving, setLeaving] = useState<Mode | null>(null);
   const [hover, setHover] = useState<Mode | null>(null);
   const [visible, setVisible] = useState(false);
-  const [tick, setTick] = useState(0); // drives the slow crossfade inside each preview
+  const [tick, setTick] = useState(0); // slow crossfade of the room preview
+  const [nameTick, setNameTick] = useState(0); // same 2 s English/Hindi swap as the real masthead
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 250);
     const i = setInterval(() => setTick((n) => n + 1), 3600);
+    const j = setInterval(() => setNameTick((n) => n + 1), 2000);
     return () => {
       clearTimeout(t);
       clearInterval(i);
+      clearInterval(j);
     };
   }, []);
 
@@ -76,8 +79,9 @@ export function ModeGate() {
         visible={visible}
         onHover={setHover}
         onPick={enter}
-        shots={['/preview/simple-hi.jpg', '/preview/simple-en.jpg']}
-        tick={tick}
+        shots={['/preview/simple-en.jpg', '/preview/simple-hi.jpg']}
+        tick={nameTick}
+        swap
         imgClass="object-contain"
         inset="inset-x-0 top-[6%] h-[34%] md:top-[9%] md:h-[46%]"
         bg="#f3e6d1"
@@ -110,6 +114,7 @@ function Half({
   bg,
   dark,
   light = false,
+  swap = false,
 }: {
   mode: Mode;
   eyebrow: string;
@@ -129,6 +134,7 @@ function Half({
   bg: string;
   dark: boolean;
   light?: boolean;
+  swap?: boolean;
 }) {
   const active = tick % shots.length;
   return (
@@ -149,8 +155,12 @@ function Half({
           src={src}
           alt=""
           draggable={false}
-          className={`absolute ${inset} h-full w-full transition-[opacity,transform] duration-[1600ms] ease-out group-hover:scale-[1.06] ${imgClass}`}
-          style={{ opacity: i === active ? 1 : 0, transform: 'scale(1.015)' }}
+          className={`absolute ${inset} h-full w-full ease-out ${swap ? 'transition-all duration-500' : 'transition-[opacity,transform] duration-[1600ms] group-hover:scale-[1.06]'} ${imgClass}`}
+          style={
+            swap
+              ? { opacity: i === active ? 1 : 0, transform: `translateY(${i === active ? 0 : i === 0 ? -10 : 10}px)` }
+              : { opacity: i === active ? 1 : 0, transform: 'scale(1.015)' }
+          }
         />
       ))}
       {/* legibility scrim */}
