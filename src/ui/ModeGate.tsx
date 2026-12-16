@@ -4,105 +4,178 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { audioEngine } from '@/audio/audioEngine';
 
+type Mode = 'immersive' | 'simple';
+
 /**
- * The first screen. Replaces the old sound-choice splash: the visitor now
- * picks which portfolio to enter. Immersive unlocks audio synchronously
- * inside this click (the only gesture we get) before navigating away.
+ * The first screen: the viewport is split in two, one half per portfolio, each showing a real
+ * glimpse of what is behind it. Hovering a half widens it. Immersive unlocks audio synchronously
+ * inside the click (the only gesture we get) before navigating away.
  */
 export function ModeGate() {
   const router = useRouter();
-  const [leaving, setLeaving] = useState<'immersive' | 'simple' | null>(null);
-
+  const [leaving, setLeaving] = useState<Mode | null>(null);
+  const [hover, setHover] = useState<Mode | null>(null);
   const [visible, setVisible] = useState(false);
+  const [tick, setTick] = useState(0); // drives the slow crossfade inside each preview
+
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 350);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => setVisible(true), 250);
+    const i = setInterval(() => setTick((n) => n + 1), 3600);
+    return () => {
+      clearTimeout(t);
+      clearInterval(i);
+    };
   }, []);
 
-  const enter = (mode: 'immersive' | 'simple') => {
+  const enter = (mode: Mode) => {
     if (mode === 'immersive') audioEngine.unlock(); // must happen inside the gesture
     setLeaving(mode);
-    setTimeout(() => router.push(mode === 'immersive' ? '/immersive' : '/simple'), 650);
+    setTimeout(() => router.push(mode === 'immersive' ? '/immersive' : '/simple'), 700);
   };
+
+  const flex = (m: Mode) => (hover === m ? 1.35 : hover ? 0.8 : 1);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-void px-6 transition-opacity duration-700"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-void transition-opacity duration-700 md:flex-row"
       style={{ opacity: leaving ? 0 : 1 }}
     >
-      <div
-        className="flex w-full max-w-3xl flex-col items-center transition-all duration-[1200ms]"
-        style={{ opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(8px)' }}
-      >
-        <p className="mb-2 font-mono text-[0.65rem] uppercase tracking-widest2 text-signal/40">
-          Kruti Agrawal
-        </p>
-        <h1 className="mb-12 text-center font-sans text-sm font-light tracking-[0.25em] text-signal/70">
-          CHOOSE HOW YOU'D LIKE TO EXPLORE
-        </h1>
-
-        <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2">
-          <ModeCard
-            title="Immersive Portfolio"
-            description="A cinematic, sound-on 3D experience. Best on desktop, headphones welcome."
-            accent="portal"
-            onClick={() => enter('immersive')}
-          />
-          <ModeCard
-            title="Simple Portfolio"
-            description="A clean, fast, editorial read of the work. No sound, no wait."
-            accent="rust"
-            onClick={() => enter('simple')}
-          />
-        </div>
-
-        <p className="mt-12 font-mono text-[0.6rem] tracking-widest text-signal/25">
-          you can always come back and choose again
-        </p>
+      <Half
+        mode="immersive"
+        eyebrow="01 / Immersive"
+        title="Step into the room"
+        blurb="A cozy 3D bedroom that changes with the seasons. Click the computer for my projects, play the record, or control it all with your hand."
+        cta="Enter the room"
+        note="Best on desktop. Sound on, headphones welcome."
+        tone="#F2C27A"
+        flex={flex('immersive')}
+        visible={visible}
+        onHover={setHover}
+        onPick={enter}
+        shots={['/preview/room-autumn.jpg', '/preview/room-winter.jpg']}
+        tick={tick}
+        imgClass="object-cover"
+        inset="inset-0"
+        bg="linear-gradient(135deg,#f3d9a4,#d99a4e)"
+        dark={false}
+      />
+      <div className="relative z-10 hidden w-px bg-white/10 md:block">
+        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-white/15 bg-void/80 px-4 py-2 font-mono text-[0.6rem] uppercase tracking-widest2 text-signal/60 backdrop-blur">
+          choose a side
+        </span>
       </div>
+      <Half
+        mode="simple"
+        eyebrow="02 / Simple"
+        title="Just read the work"
+        blurb="A clean, fast, editorial portfolio. About, featured projects, experience, education and skills, with no sound and no wait."
+        cta="Read the portfolio"
+        note="Works everywhere, including your phone."
+        tone="#E0703F"
+        flex={flex('simple')}
+        visible={visible}
+        onHover={setHover}
+        onPick={enter}
+        shots={['/preview/simple-hi.jpg', '/preview/simple-en.jpg']}
+        tick={tick}
+        imgClass="object-contain"
+        inset="inset-x-0 top-[6%] h-[34%] md:top-[9%] md:h-[46%]"
+        bg="#241a12"
+        dark
+      />
+      <p className="pointer-events-none absolute left-1/2 top-5 z-20 -translate-x-1/2 font-mono text-[0.62rem] uppercase tracking-widest2 text-white/70 mix-blend-difference">
+        Kruti Agrawal
+      </p>
     </div>
   );
 }
 
-function ModeCard({
+function Half({
+  mode,
+  eyebrow,
   title,
-  description,
-  accent,
-  onClick,
+  blurb,
+  cta,
+  note,
+  tone,
+  flex,
+  visible,
+  onHover,
+  onPick,
+  shots,
+  tick,
+  imgClass,
+  inset,
+  bg,
+  dark,
 }: {
+  mode: Mode;
+  eyebrow: string;
   title: string;
-  description: string;
-  accent: 'portal' | 'rust';
-  onClick: () => void;
+  blurb: string;
+  cta: string;
+  note: string;
+  tone: string;
+  flex: number;
+  visible: boolean;
+  onHover: (m: Mode | null) => void;
+  onPick: (m: Mode) => void;
+  shots: string[];
+  tick: number;
+  imgClass: string;
+  inset: string;
+  bg: string;
+  dark: boolean;
 }) {
-  const isPortal = accent === 'portal';
+  const active = tick % shots.length;
   return (
     <button
-      onClick={onClick}
-      className={[
-        'group relative flex flex-col items-start overflow-hidden rounded-2xl border px-7 py-8 text-left transition-all duration-500',
-        isPortal
-          ? 'border-portal/25 hover:border-portal/70'
-          : 'border-rust/30 hover:border-rust/80',
-      ].join(' ')}
+      onClick={() => onPick(mode)}
+      onMouseEnter={() => onHover(mode)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(mode)}
+      onBlur={() => onHover(null)}
+      className="group relative flex min-h-0 min-w-0 flex-1 items-end overflow-hidden text-left outline-none transition-[flex-grow] duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)]"
+      style={{ flexGrow: flex, background: bg, opacity: visible ? 1 : 0, transition: 'flex-grow 900ms cubic-bezier(.2,.7,.2,1), opacity 1000ms' }}
+      aria-label={`${title}. ${cta}`}
     >
-      {/* preview swatch hinting at the aesthetic on the other side */}
+      {shots.map((src, i) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          className={`absolute ${inset} h-full w-full transition-[opacity,transform] duration-[1600ms] ease-out group-hover:scale-[1.06] ${imgClass}`}
+          style={{ opacity: i === active ? 1 : 0, transform: 'scale(1.015)' }}
+        />
+      ))}
+      {/* legibility scrim */}
       <div
-        className={[
-          'mb-6 h-16 w-full rounded-lg opacity-70 transition-opacity duration-500 group-hover:opacity-100',
-          isPortal ? 'bg-gradient-to-br from-portal/25 via-void to-void' : 'bg-gradient-to-br from-beige via-rust/40 to-brown',
-        ].join(' ')}
+        className="absolute inset-0"
+        style={{
+          background: dark
+            ? 'linear-gradient(0deg, rgba(20,13,8,0.96) 0%, rgba(20,13,8,0.7) 42%, rgba(20,13,8,0) 72%)'
+            : 'linear-gradient(0deg, rgba(45,24,6,0.94) 0%, rgba(45,24,6,0.72) 40%, rgba(45,24,6,0.1) 72%)',
+        }}
       />
-      <span
-        className={[
-          'absolute inset-0 -z-10 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-100',
-          isPortal ? 'bg-portal/10' : 'bg-rust/10',
-        ].join(' ')}
-      />
-      <h2 className="mb-2 font-mono text-xs uppercase tracking-widest text-signal">{title}</h2>
-      <p className="font-sans text-[0.8rem] font-light leading-relaxed text-signal/50">
-        {description}
-      </p>
+      <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" style={{ boxShadow: `inset 0 0 0 2px ${tone}` }} />
+
+      <div className="relative z-10 w-full max-w-xl px-6 pb-7 pt-16 md:px-12 md:pb-14 md:pt-24">
+        <p className="mb-2 font-mono text-[0.68rem] md:mb-3 uppercase tracking-widest2" style={{ color: tone }}>
+          {eyebrow}
+        </p>
+        <h2 className="mb-2 font-sans text-2xl font-semibold leading-tight text-white md:mb-3 md:text-5xl">{title}</h2>
+        <p className="mb-6 hidden max-w-md font-sans text-sm font-light leading-relaxed text-white/75 md:block md:text-[0.95rem]">{blurb}</p>
+        <span
+          className="inline-flex items-center gap-3 rounded-full border px-6 py-3 font-mono text-xs uppercase tracking-widest text-white backdrop-blur transition-all duration-300 group-hover:gap-5"
+          style={{ borderColor: `${tone}aa`, background: `${tone}26` }}
+        >
+          {cta}
+          <span aria-hidden>→</span>
+        </span>
+        <p className="mt-4 hidden font-mono text-[0.6rem] tracking-widest text-white/45 md:block">{note}</p>
+      </div>
     </button>
   );
 }
