@@ -82,12 +82,12 @@ export function BedroomHud() {
             bottom: 28,
             display: 'flex',
             flexDirection: 'column',
-            gap: 5,
-            fontSize: 11,
+            gap: 7,
+            fontSize: 14,
             letterSpacing: 0.3,
             lineHeight: 1.35,
             color: 'var(--s-ink)',
-            opacity: showHint ? 0.6 : 0,
+            opacity: showHint ? 0.9 : 0,
             transition: 'opacity 0.8s, color 0.8s',
           }}
         >
@@ -99,8 +99,8 @@ export function BedroomHud() {
             ['← →', 'change season'],
           ].map(([k, v]) => (
             <div key={k}>
-              <span style={{ opacity: 0.95, marginRight: 8 }}>{k}</span>
-              <span style={{ opacity: 0.6 }}>{v}</span>
+              <span style={{ fontWeight: 700, marginRight: 10 }}>{k}</span>
+              <span style={{ opacity: 0.8 }}>{v}</span>
             </div>
           ))}
         </div>
