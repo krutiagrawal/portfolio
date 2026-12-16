@@ -9,6 +9,8 @@ export type Project = {
   tech: string[];
   /** Screenshot/photo paths for the dialog's Images tab. Dummy wireframe mockups until real screenshots exist. */
   images: string[];
+  /** Optional one-line caption per image (same order), shown over the screenshot on the laptop screen. */
+  captions?: string[];
   /** Public path to a walkthrough video for the dialog's Walkthrough tab. Undefined until real media exists. */
   video?: string;
   /** Which device chrome the dialog frames this project's images/video in. */
@@ -61,11 +63,22 @@ export const PROJECTS: Project[] = [
       'An ERP dashboard built for a company performing third-party inspections of construction machinery — cranes and similar heavy equipment — and issuing the government-mandated certificates that keep them legally operational. The system manages inspection scheduling, records, and certificate issuance in one place.',
     tech: ['Tech stack — add yours'],
     images: [
-      '/projects/factoryshield-1.svg',
-      '/projects/factoryshield-2.svg',
-      '/projects/factoryshield-3.svg',
-      '/projects/factoryshield-4.svg',
+      '/projects/factoryshield/clients.png',
+      '/projects/factoryshield/machinery.png',
+      '/projects/factoryshield/certificates.png',
+      '/projects/factoryshield/generator.png',
+      '/projects/factoryshield/invoice.png',
+      '/projects/factoryshield/portal.png',
     ],
+    captions: [
+      'Client directory — filters, renewals and Excel export',
+      'Client profile — machinery inventory, invoicing and payments at a glance',
+      'Issued certificates — site, operator and inspection certificates in one register',
+      'Certificate generator — click-to-edit certificates with signature and stamp',
+      'GST tax invoices — generated, previewed and downloaded as PDF',
+      'Client portal — certificates, equipment and renewal alerts for the customer',
+    ],
+    video: '/projects/factoryshield/product-tour.mp4',
     frame: 'browser',
   },
 ];

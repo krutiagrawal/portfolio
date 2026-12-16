@@ -27,6 +27,7 @@ export function ProjectsScreen() {
   const [sel, setSel] = useState(0);
   const [shot, setShot] = useState(0);
   const [tab, setTab] = useState<'screens' | 'video'>('screens');
+  const [zoom, setZoom] = useState(false);
   const p = PROJECTS[sel];
   const accent = ACCENTS[sel % ACCENTS.length];
   const phone = p.frame === 'phone';
@@ -36,14 +37,15 @@ export function ProjectsScreen() {
     setSel(i);
     setShot(0);
     setTab('screens');
+    setZoom(false);
   };
 
   // gentle auto-advance through the screenshots
   useEffect(() => {
-    if (tab !== 'screens' || n < 2) return;
+    if (tab !== 'screens' || n < 2 || zoom) return;
     const t = setInterval(() => setShot((s) => (s + 1) % n), 4200);
     return () => clearInterval(t);
-  }, [tab, n, sel, shot]);
+  }, [tab, n, sel, shot, zoom]);
 
   const arrow = (label: string, onClick: () => void) => (
     <button
@@ -185,12 +187,17 @@ export function ProjectsScreen() {
                     <span style={{ width: 9, height: 9, borderRadius: 99, background: '#6ee7a1' }} />
                     <span style={{ marginLeft: 10, flex: 1, fontSize: 11, padding: '3px 12px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', opacity: 0.7 }}>{p.id}.app</span>
                   </div>
-                  <div style={{ background: '#f4e9dc', aspectRatio: '16 / 10' }}>
+                  <div style={{ background: '#f4e9dc', aspectRatio: '16 / 10', position: 'relative' }}>
                     {tab === 'video' && p.video ? (
-                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={shot} src={p.images[shot]} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', animation: 'ps-slide 450ms ease-out both' }} />
+                      <img key={shot} src={p.images[shot]} alt="" draggable={false} onClick={() => setZoom(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block', cursor: 'zoom-in', animation: 'ps-slide 450ms ease-out both' }} />
+                    )}
+                    {tab === 'screens' && p.captions?.[shot] && (
+                      <div key={`c${shot}`} style={{ position: 'absolute', left: 12, right: 12, bottom: 12, padding: '10px 14px', borderRadius: 10, background: 'rgba(7,13,22,0.82)', backdropFilter: 'blur(6px)', color: '#e6eef8', fontSize: 13, lineHeight: 1.35, border: `1px solid ${accent}55`, pointerEvents: 'none', animation: 'ps-in 400ms ease-out both' }}>
+                        {p.captions[shot]} <span style={{ opacity: 0.55 }}>· click to enlarge</span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -216,6 +223,23 @@ export function ProjectsScreen() {
           )}
         </div>
       </div>
+      {zoom && tab === 'screens' && (
+        <div
+          onClick={() => setZoom(false)}
+          style={{ position: 'absolute', inset: 0, zIndex: 5, background: 'rgba(4,8,14,0.985)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, cursor: 'zoom-out', animation: 'ps-in 300ms ease-out both' }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.images[shot]} alt="" draggable={false} style={{ maxWidth: '100%', maxHeight: SCREEN_PX_H - 150, borderRadius: 12, border: `1px solid ${accent}66`, boxShadow: `0 30px 90px ${accent}40` }} />
+          <div style={{ fontSize: 16, color: '#fff' }}>{p.captions?.[shot] ?? p.name}</div>
+          <div style={{ display: 'flex', gap: 12 }} onClick={(e) => e.stopPropagation()}>
+            {arrow('‹', () => setShot((shot + n - 1) % n))}
+            <button className="ps-btn" onClick={() => setZoom(false)} style={{ padding: '0 24px', height: 46, borderRadius: 99, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)', fontSize: 15 }}>
+              Close ✕
+            </button>
+            {arrow('›', () => setShot((shot + 1) % n))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
