@@ -68,15 +68,41 @@ export function BedroomHud() {
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
       </div>
 
-      {view === 'room' && (
+      {view === 'room' && hover && (
         <div style={{ position: 'absolute', bottom: 34, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
-          {hover ? (
-            <div style={chip}>{hover}</div>
-          ) : (
-            <div style={{ ...chip, opacity: showHint ? 1 : 0, transition: 'opacity 0.8s' }}>
-              Drag to look around · click the computer for my projects · a frame for certificates · the record player for music · ← → change the season · or try hand gestures (bottom right)
+          <div style={chip}>{hover}</div>
+        </div>
+      )}
+
+      {view === 'room' && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 28,
+            bottom: 28,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 5,
+            fontSize: 11,
+            letterSpacing: 0.3,
+            lineHeight: 1.35,
+            color: 'var(--s-ink)',
+            opacity: showHint ? 0.6 : 0,
+            transition: 'opacity 0.8s, color 0.8s',
+          }}
+        >
+          {[
+            ['drag', 'look around'],
+            ['computer', 'my projects'],
+            ['frames', 'certificates'],
+            ['record player', 'music'],
+            ['← →', 'change season'],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <span style={{ opacity: 0.95, marginRight: 8 }}>{k}</span>
+              <span style={{ opacity: 0.6 }}>{v}</span>
             </div>
-          )}
+          ))}
         </div>
       )}
 
