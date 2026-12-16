@@ -13,6 +13,8 @@ export type Project = {
   captions?: string[];
   /** Public path to a walkthrough video for the dialog's Walkthrough tab. Undefined until real media exists. */
   video?: string;
+  /** Optional chapters for the laptop screen's Walkthrough tab (played in order; the first is also `video`). */
+  videos?: { title: string; src: string }[];
   /** Which device chrome the dialog frames this project's images/video in. */
   frame: 'browser' | 'phone';
 };
@@ -78,7 +80,21 @@ export const PROJECTS: Project[] = [
       'GST tax invoices: generated, previewed and downloaded as PDF',
       'Client portal: certificates, equipment and renewal alerts for the customer',
     ],
-    video: '/projects/factoryshield/product-tour.mp4',
+    video: '/projects/factoryshield/videos/public-website.mp4',
+    videos: [
+      { title: 'Public website', src: '/projects/factoryshield/videos/public-website.mp4' },
+      { title: 'Product tour', src: '/projects/factoryshield/videos/product-tour.mp4' },
+      { title: 'Dashboard and search', src: '/projects/factoryshield/videos/dashboard-and-smart-search.mp4' },
+      { title: 'Clients and machinery', src: '/projects/factoryshield/videos/clients-sites-machinery.mp4' },
+      { title: 'Inspections and forms', src: '/projects/factoryshield/videos/inspections-and-statutory-forms.mp4' },
+      { title: 'Certificates', src: '/projects/factoryshield/videos/certificate-generator.mp4' },
+      { title: 'Renewals and schedule', src: '/projects/factoryshield/videos/renewals-and-scheduling.mp4' },
+      { title: 'Billing and quotations', src: '/projects/factoryshield/videos/billing-payments-quotations.mp4' },
+      { title: 'Analytics', src: '/projects/factoryshield/videos/analytics-insights.mp4' },
+      { title: 'Settings and team', src: '/projects/factoryshield/videos/settings-team-and-admin.mp4' },
+      { title: 'Client portal', src: '/projects/factoryshield/videos/client-portal.mp4' },
+      { title: 'Mobile', src: '/projects/factoryshield/videos/mobile-experience.mp4' },
+    ],
     frame: 'browser',
   },
 ];

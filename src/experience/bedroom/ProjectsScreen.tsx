@@ -28,16 +28,20 @@ export function ProjectsScreen() {
   const [shot, setShot] = useState(0);
   const [tab, setTab] = useState<'screens' | 'video'>('screens');
   const [zoom, setZoom] = useState(false);
+  const [chapter, setChapter] = useState(0);
   const p = PROJECTS[sel];
   const accent = ACCENTS[sel % ACCENTS.length];
   const phone = p.frame === 'phone';
   const n = p.images.length;
+  const chapters = p.videos ?? (p.video ? [{ title: 'Walkthrough', src: p.video }] : []);
+  const videoSrc = chapters[Math.min(chapter, chapters.length - 1)]?.src;
 
   const pick = (i: number) => {
     setSel(i);
     setShot(0);
     setTab('screens');
     setZoom(false);
+    setChapter(0);
   };
 
   // gentle auto-advance through the screenshots
@@ -147,7 +151,7 @@ export function ProjectsScreen() {
         {/* device showcase */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 0 }}>
           <div style={{ display: 'flex', gap: 10, alignSelf: 'flex-end', marginBottom: 14 }}>
-            {(['screens', ...(p.video ? ['video'] : [])] as ('screens' | 'video')[]).map((t) => (
+            {(['screens', ...(chapters.length ? ['video'] : [])] as ('screens' | 'video')[]).map((t) => (
               <button
                 key={t}
                 className="ps-tab"
@@ -160,7 +164,7 @@ export function ProjectsScreen() {
                   background: tab === t ? `${accent}26` : 'transparent',
                 }}
               >
-                {t === 'screens' ? `Screens · ${n}` : 'Walkthrough ▶'}
+                {t === 'screens' ? `Screens · ${n}` : `Walkthrough ▶${chapters.length > 1 ? ` · ${chapters.length}` : ''}`}
               </button>
             ))}
           </div>
@@ -171,8 +175,8 @@ export function ProjectsScreen() {
               {phone ? (
                 <div style={{ height: '100%', aspectRatio: '9 / 18', maxHeight: 470, borderRadius: 38, padding: 10, background: '#0c0f14', border: '2px solid rgba(255,255,255,0.18)', boxShadow: `0 30px 80px ${accent}33, 0 0 0 6px rgba(255,255,255,0.03)`, animation: 'ps-float 6s ease-in-out infinite' }}>
                   <div style={{ width: '100%', height: '100%', borderRadius: 29, overflow: 'hidden', background: '#f4e9dc' }}>
-                    {tab === 'video' && p.video ? (
-                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    {tab === 'video' && videoSrc ? (
+                      <video key={videoSrc} src={videoSrc} autoPlay muted loop={chapters.length === 1} playsInline controls preload="auto" onEnded={() => setChapter((c) => (c + 1 < chapters.length ? c + 1 : c))} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img key={shot} src={p.images[shot]} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', animation: 'ps-slide 450ms ease-out both' }} />
@@ -188,8 +192,8 @@ export function ProjectsScreen() {
                     <span style={{ marginLeft: 10, flex: 1, fontSize: 11, padding: '3px 12px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', opacity: 0.7 }}>{p.id}.app</span>
                   </div>
                   <div style={{ background: '#f4e9dc', aspectRatio: '16 / 10', position: 'relative' }}>
-                    {tab === 'video' && p.video ? (
-                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
+                    {tab === 'video' && videoSrc ? (
+                      <video key={videoSrc} src={videoSrc} autoPlay muted loop={chapters.length === 1} playsInline controls preload="auto" onEnded={() => setChapter((c) => (c + 1 < chapters.length ? c + 1 : c))} style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img key={shot} src={p.images[shot]} alt="" draggable={false} onClick={() => setZoom(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block', cursor: 'zoom-in', animation: 'ps-slide 450ms ease-out both' }} />
@@ -205,6 +209,29 @@ export function ProjectsScreen() {
             </div>
             {tab === 'screens' && n > 1 && arrow('›', () => setShot((shot + 1) % n))}
           </div>
+
+          {tab === 'video' && chapters.length > 1 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 14, justifyContent: 'center', maxWidth: '100%' }}>
+              {chapters.map((c, i) => (
+                <button
+                  key={c.src}
+                  className="ps-tab"
+                  onClick={() => setChapter(i)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 99,
+                    fontSize: 12,
+                    border: `1px solid ${i === chapter ? accent : 'rgba(255,255,255,0.16)'}`,
+                    background: i === chapter ? `${accent}30` : 'rgba(255,255,255,0.04)',
+                    color: i === chapter ? '#fff' : 'rgba(230,238,248,0.7)',
+                  }}
+                >
+                  <span style={{ color: accent, marginRight: 6 }}>{String(i + 1).padStart(2, '0')}</span>
+                  {c.title}
+                </button>
+              ))}
+            </div>
+          )}
 
           {tab === 'screens' && n > 1 && (
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
