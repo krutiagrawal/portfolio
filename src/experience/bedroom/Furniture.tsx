@@ -7,6 +7,7 @@ import { ROOM, WINDOW } from './Shell';
 import { makePosterTexture } from './textures';
 import { makeRugTexture } from './extraTextures';
 import { Prop } from './Prop';
+import { useBedroom } from '@/state/bedroomStore';
 import { RecordPlayer } from './RecordPlayer';
 import { CoffeeMaker } from './CoffeeMaker';
 import { makeFurTexture } from './extraTextures';
@@ -83,6 +84,7 @@ function OfficeChair() {
 }
 
 function Desk() {
+  const view = useBedroom((s) => s.view);
   const legs: [number, number][] = [
     [-3.1, -2.03],
     [-2.5, -2.03],
@@ -116,7 +118,7 @@ function Desk() {
       <Plant pos={[-2.9, 0.78, -0.4]} scale={0.55} leaves={6} seed={5} potColor="#d9cdbd" />
 
       {/* chair */}
-      <group position={[-1.75, 0, -0.55]} rotation={[0, Math.PI / 2 + 0.12, 0]}>
+      <group position={[-1.75, 0, -0.55]} rotation={[0, Math.PI / 2 + 0.12, 0]} visible={view !== 'laptop'}>
         <OfficeChair />
       </group>
 
@@ -195,7 +197,7 @@ function Bookshelf() {
       <Books count={7} seed={4} maxH={0.34} depth={0.28} pos={[-0.43, 1.595, 0]} />
       <Plant pos={[0.2, 1.21, 0.0]} scale={0.6} leaves={6} seed={31} />
       <Books count={6} seed={9} maxH={0.34} depth={0.28} pos={[-0.4, 1.995, 0]} />
-      <Plant pos={[0.2, 2.4, 0.0]} scale={1.0} leaves={10} seed={41} vine />
+      <Plant pos={[0.2, 2.4, 0.0]} scale={0.36} leaves={8} seed={41} vine />
       <Plant pos={[0.28, 1.61, 0.04]} scale={0.55} leaves={6} seed={43} />
     </group>
   );

@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { createWoodFloorTexture } from '@/experience/textures/woodFloorTexture';
 import { Box, Cyl, C } from './parts';
 import { WINDOW_STENCIL } from './Prop';
+import { SEASONS } from '@/config/seasons';
+import { useSeason } from '@/state/seasonStore';
+import { WindowGlassFX } from './WindowFX';
 
 export const ROOM = { half: 3.2, height: 4.2 } as const;
 /** The big back-wall window (world coordinates; the pane lies in the z = -half plane). */
@@ -64,6 +67,9 @@ function Curtain({ x, w, y0, y1, z, color }: { x: number; w: number; y0: number;
  * Everything inside is authored against these two inner faces.
  */
 export function Shell() {
+  const season = useSeason((st) => st.applied);
+  const WALL = SEASONS[season].interior.wall;
+  const CURTAIN = SEASONS[season].interior.curtain;
   const floor = useMemo(() => {
     const { map, normalMap } = createWoodFloorTexture();
     for (const t of [map, normalMap]) {
@@ -98,7 +104,7 @@ export function Shell() {
       <Box
         size={[0.04, ROOM.height - 0.12, H * 2]}
         pos={[-H + 0.02, (ROOM.height - 0.12) / 2, 0]}
-        color={C.wall}
+        color={WALL}
         rough={0.95}
         cast={false}
       />
@@ -107,7 +113,7 @@ export function Shell() {
 
       {/* back/right wall (z = -H), with the window opening */}
       <BackWallLayer z={-H - 0.075} depth={0.15} height={ROOM.height} color={C.slate} rough={0.8} />
-      <BackWallLayer z={-H + 0.02} depth={0.04} y0={0} height={ROOM.height - 0.12} color={C.wall} rough={0.95} cast={false} />
+      <BackWallLayer z={-H + 0.02} depth={0.04} y0={0} height={ROOM.height - 0.12} color={WALL} rough={0.95} cast={false} />
       <Box size={[H * 2, 0.13, 0.05]} pos={[0, 0.065, -H + 0.045]} color={C.trim} cast={false} />
       <Box size={[H * 2, 0.05, 0.04]} pos={[0, ROOM.height - 0.15, -H + 0.04]} color={C.trim} cast={false} />
 
@@ -130,12 +136,14 @@ export function Shell() {
           <planeGeometry args={[WIN_W, WIN_H]} />
           <meshBasicMaterial color="#fff6dc" transparent opacity={0.07} depthWrite={false} />
         </mesh>
-        {[0.35, 0.8].map((o, i) => (
+        {SEASONS[season].light.shafts > 0 && [0.35, 0.8].map((o, i) => (
           <mesh key={i} position={[WINDOW.x0 + 0.55 + o * 0.9, WIN_CY + 0.1, hz - 0.015]} rotation={[0, 0, -0.55]} renderOrder={6}>
             <planeGeometry args={[i ? 0.05 : 0.14, WIN_H * 1.2]} />
             <meshBasicMaterial color="#ffffff" transparent opacity={i ? 0.09 : 0.06} depthWrite={false} />
           </mesh>
         ))}
+
+        <WindowGlassFX position={[WIN_CX, WIN_CY, hz - 0.03]} size={[WIN_W, WIN_H]} />
 
         {/* frame: outer, mullions, reveals */}
         <Box size={[WIN_W + 0.16, 0.09, 0.2]} pos={[WIN_CX, WINDOW.y1 + 0.02, hz]} color={FRAME} cast={false} radius={0.02} />
@@ -157,8 +165,8 @@ export function Shell() {
             <meshStandardMaterial color="#b8863a" metalness={0.6} roughness={0.35} />
           </mesh>
         ))}
-        <Curtain x={WINDOW.x0 - 0.2} w={0.34} y0={0.55} y1={3.96} z={hz + 0.16} color="#ecb04a" />
-        <Curtain x={WINDOW.x1 + 0.16} w={0.3} y0={0.55} y1={3.96} z={hz + 0.16} color="#ecb04a" />
+        <Curtain x={WINDOW.x0 - 0.2} w={0.34} y0={0.55} y1={3.96} z={hz + 0.16} color={CURTAIN} />
+        <Curtain x={WINDOW.x1 + 0.16} w={0.3} y0={0.55} y1={3.96} z={hz + 0.16} color={CURTAIN} />
         <Box size={[0.4, 0.04, 0.09]} pos={[WINDOW.x0 - 0.2, 1.9, hz + 0.22]} color="#c98a2c" radius={0.015} />
         <Box size={[0.36, 0.04, 0.09]} pos={[WINDOW.x1 + 0.16, 1.9, hz + 0.22]} color="#c98a2c" radius={0.015} />
       </group>

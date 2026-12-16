@@ -1,124 +1,219 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PROJECTS } from '@/data/projects';
 
-export const SCREEN_PX_W = 900;
-export const SCREEN_PX_H = 580;
+export const SCREEN_PX_W = 1280;
+export const SCREEN_PX_H = 800;
 
-const ACCENT = '#57B8FF';
+const ACCENTS = ['#5CC8FF', '#7BE3A6', '#FFB347', '#C79BFF', '#FF8FA3'];
+const MONO = 'var(--font-mono), ui-monospace, monospace';
+
+const css = `
+@keyframes ps-in { from { opacity: 0; transform: translateY(14px) scale(.985) } to { opacity: 1; transform: none } }
+@keyframes ps-slide { from { opacity: 0; transform: translateX(26px) } to { opacity: 1; transform: none } }
+@keyframes ps-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+.ps-tab, .ps-btn { transition: background .2s, border-color .2s, color .2s, transform .15s; cursor: pointer; font: inherit; color: inherit; }
+.ps-tab:hover, .ps-btn:hover { transform: translateY(-1px); }
+.ps-scroll::-webkit-scrollbar { width: 0 }
+`;
 
 /**
- * The interactive "OS" shown on the laptop once the camera has flown in:
- * a project list on the left, details for the selected project on the right.
- * Rendered through drei <Html transform>, so it is real DOM.
+ * The interactive showcase shown on the monitor once the camera has flown in:
+ * a project switcher strip, a big device mockup carousel and a story panel for the selected project.
+ * Rendered through drei <Html transform>, so it is real DOM (and works with hand-gesture click + scroll).
  */
 export function ProjectsScreen() {
-  const [selected, setSelected] = useState(0);
-  const p = PROJECTS[selected];
+  const [sel, setSel] = useState(0);
+  const [shot, setShot] = useState(0);
+  const [tab, setTab] = useState<'screens' | 'video'>('screens');
+  const p = PROJECTS[sel];
+  const accent = ACCENTS[sel % ACCENTS.length];
+  const phone = p.frame === 'phone';
+  const n = p.images.length;
+
+  const pick = (i: number) => {
+    setSel(i);
+    setShot(0);
+    setTab('screens');
+  };
+
+  // gentle auto-advance through the screenshots
+  useEffect(() => {
+    if (tab !== 'screens' || n < 2) return;
+    const t = setInterval(() => setShot((s) => (s + 1) % n), 4200);
+    return () => clearInterval(t);
+  }, [tab, n, sel, shot]);
+
+  const arrow = (label: string, onClick: () => void) => (
+    <button
+      className="ps-btn"
+      onClick={onClick}
+      style={{ width: 46, height: 46, borderRadius: 99, border: '1px solid rgba(255,255,255,0.18)', background: 'rgba(255,255,255,0.06)', fontSize: 20 }}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div
       style={{
         width: SCREEN_PX_W,
         height: SCREEN_PX_H,
+        position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        background: 'linear-gradient(160deg,#0C1723 0%,#08131D 55%,#101B28 100%)',
-        color: '#d7e3f1',
-        fontFamily: 'var(--font-mono), ui-monospace, monospace',
-        borderRadius: 14,
+        background: '#070d16',
+        color: '#e6eef8',
+        fontFamily: MONO,
+        borderRadius: 16,
         overflow: 'hidden',
-        animation: 'bedroom-screen-in 600ms ease-out both',
         userSelect: 'none',
+        animation: 'ps-in 600ms ease-out both',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '12px 18px',
-          background: 'rgba(255,255,255,0.06)',
-          fontSize: 14,
-        }}
-      >
-        <span style={{ width: 11, height: 11, borderRadius: 99, background: '#ff6b6b' }} />
-        <span style={{ width: 11, height: 11, borderRadius: 99, background: '#ffd166' }} />
-        <span style={{ width: 11, height: 11, borderRadius: 99, background: '#6ee7a1' }} />
-        <span style={{ marginLeft: 12, opacity: 0.7 }}>kruti@portfolio ~/projects</span>
-      </div>
+      <style>{css}</style>
+      {/* ambient glow + faint grid, tinted by the project accent */}
+      <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(900px 500px at 78% 38%, ${accent}2e, transparent 62%), radial-gradient(600px 400px at 8% 100%, ${accent}1c, transparent 60%)`, transition: 'background .6s' }} />
+      <div style={{ position: 'absolute', inset: 0, opacity: 0.5, backgroundImage: 'linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)', backgroundSize: '44px 44px', maskImage: 'radial-gradient(ellipse at 60% 45%, #000 30%, transparent 78%)' }} />
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-        <div
-          style={{
-            width: 250,
-            padding: '18px 14px',
-            borderRight: '1px solid rgba(255,255,255,0.08)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
-          <div style={{ fontSize: 12, letterSpacing: 2, opacity: 0.5, marginBottom: 4 }}>PROJECTS</div>
-          {PROJECTS.map((proj, i) => (
-            <button
-              key={proj.id}
-              onClick={() => setSelected(i)}
-              style={{
-                textAlign: 'left',
-                padding: '12px 14px',
-                borderRadius: 10,
-                border: `1px solid ${i === selected ? ACCENT : 'rgba(255,255,255,0.1)'}`,
-                background: i === selected ? 'rgba(87,184,255,0.14)' : 'rgba(255,255,255,0.03)',
-                color: 'inherit',
-                font: 'inherit',
-                fontSize: 15,
-                cursor: 'pointer',
-              }}
-            >
-              {proj.pill}
-              <div style={{ fontSize: 12, opacity: 0.55, marginTop: 4 }}>
-                {proj.role} · {proj.year}
-              </div>
-            </button>
-          ))}
+      {/* title bar + project switcher */}
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 18, padding: '16px 26px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: 'rgba(255,255,255,0.03)' }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <span style={{ width: 12, height: 12, borderRadius: 99, background: '#ff6b6b' }} />
+          <span style={{ width: 12, height: 12, borderRadius: 99, background: '#ffd166' }} />
+          <span style={{ width: 12, height: 12, borderRadius: 99, background: '#6ee7a1' }} />
         </div>
-
-        <div style={{ flex: 1, padding: '20px 26px', overflowY: 'auto', minWidth: 0 }}>
-          <div style={{ fontSize: 26, fontWeight: 700, color: '#fff' }}>{p.name}</div>
-          <div style={{ fontSize: 13, color: ACCENT, margin: '6px 0 14px' }}>
-            {p.role} · {p.year}
-          </div>
-          <p style={{ fontSize: 14, lineHeight: 1.6, opacity: 0.85, margin: 0 }}>{p.description}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '16px 0' }}>
-            {p.tech.map((t) => (
-              <span
-                key={t}
+        <div style={{ fontSize: 14, opacity: 0.55, letterSpacing: 1 }}>kruti / selected work</div>
+        <div className="ps-scroll" style={{ marginLeft: 'auto', display: 'flex', gap: 8, overflowX: 'auto', maxWidth: 800 }}>
+          {PROJECTS.map((pr, i) => {
+            const on = i === sel;
+            const a = ACCENTS[i % ACCENTS.length];
+            return (
+              <button
+                key={pr.id}
+                className="ps-tab"
+                onClick={() => pick(i)}
                 style={{
-                  fontSize: 12,
-                  padding: '4px 10px',
+                  whiteSpace: 'nowrap',
+                  padding: '10px 18px',
                   borderRadius: 99,
-                  background: 'rgba(255,177,74,0.14)',
-                  color: '#FFB14A',
+                  fontSize: 14,
+                  border: `1px solid ${on ? a : 'rgba(255,255,255,0.14)'}`,
+                  background: on ? `${a}26` : 'rgba(255,255,255,0.04)',
+                  color: on ? '#fff' : 'rgba(230,238,248,0.7)',
                 }}
               >
-                {t}
-              </span>
+                <span style={{ color: a, marginRight: 8 }}>{String(i + 1).padStart(2, '0')}</span>
+                {pr.pill}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* body */}
+      <div key={p.id} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', gap: 34, padding: '30px 38px 26px', animation: 'ps-slide 500ms ease-out both' }}>
+        {/* story */}
+        <div style={{ width: 400, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <div style={{ fontSize: 14, letterSpacing: 4, color: accent }}>
+            PROJECT {String(sel + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
+          </div>
+          <div style={{ fontSize: 50, lineHeight: 1.04, fontWeight: 800, margin: '14px 0 16px', color: '#fff', letterSpacing: -1.5, fontFamily: 'var(--font-sans), system-ui, sans-serif' }}>{p.name}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+            <span style={{ padding: '6px 13px', borderRadius: 99, background: `${accent}22`, color: accent, fontSize: 13 }}>{p.role}</span>
+            <span style={{ padding: '6px 13px', borderRadius: 99, background: 'rgba(255,255,255,0.07)', fontSize: 13 }}>{p.year}</span>
+            <span style={{ padding: '6px 13px', borderRadius: 99, background: 'rgba(255,255,255,0.07)', fontSize: 13 }}>{phone ? 'Mobile app' : 'Web app'}</span>
+          </div>
+          <div className="ps-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', fontSize: 16, lineHeight: 1.7, color: 'rgba(230,238,248,0.82)' }}>
+            {p.description}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
+              {p.tech.map((t) => (
+                <span key={t} style={{ fontSize: 13, padding: '6px 12px', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.22)', color: '#FFB347' }}>
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18 }}>
+            {arrow('←', () => pick((sel + PROJECTS.length - 1) % PROJECTS.length))}
+            {arrow('→', () => pick((sel + 1) % PROJECTS.length))}
+            <span style={{ fontSize: 13, opacity: 0.5, marginLeft: 6 }}>next project</span>
+          </div>
+        </div>
+
+        {/* device showcase */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 0 }}>
+          <div style={{ display: 'flex', gap: 10, alignSelf: 'flex-end', marginBottom: 14 }}>
+            {(['screens', ...(p.video ? ['video'] : [])] as ('screens' | 'video')[]).map((t) => (
+              <button
+                key={t}
+                className="ps-tab"
+                onClick={() => setTab(t)}
+                style={{
+                  padding: '9px 18px',
+                  borderRadius: 99,
+                  fontSize: 14,
+                  border: `1px solid ${tab === t ? accent : 'rgba(255,255,255,0.16)'}`,
+                  background: tab === t ? `${accent}26` : 'transparent',
+                }}
+              >
+                {t === 'screens' ? `Screens · ${n}` : 'Walkthrough ▶'}
+              </button>
             ))}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-            {p.images.slice(0, 4).map((src) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={src}
-                src={src}
-                alt=""
-                draggable={false}
-                style={{ width: '100%', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)' }}
-              />
-            ))}
+
+          <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+            {tab === 'screens' && n > 1 && arrow('‹', () => setShot((shot + n - 1) % n))}
+            <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {phone ? (
+                <div style={{ height: '100%', aspectRatio: '9 / 18', maxHeight: 470, borderRadius: 38, padding: 10, background: '#0c0f14', border: '2px solid rgba(255,255,255,0.18)', boxShadow: `0 30px 80px ${accent}33, 0 0 0 6px rgba(255,255,255,0.03)`, animation: 'ps-float 6s ease-in-out infinite' }}>
+                  <div style={{ width: '100%', height: '100%', borderRadius: 29, overflow: 'hidden', background: '#f4e9dc' }}>
+                    {tab === 'video' && p.video ? (
+                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={shot} src={p.images[shot]} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', animation: 'ps-slide 450ms ease-out both' }} />
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ width: '100%', borderRadius: 14, overflow: 'hidden', background: '#10161f', border: '1px solid rgba(255,255,255,0.14)', boxShadow: `0 30px 80px ${accent}33`, animation: 'ps-float 6s ease-in-out infinite' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 13px', background: 'rgba(255,255,255,0.06)' }}>
+                    <span style={{ width: 9, height: 9, borderRadius: 99, background: '#ff6b6b' }} />
+                    <span style={{ width: 9, height: 9, borderRadius: 99, background: '#ffd166' }} />
+                    <span style={{ width: 9, height: 9, borderRadius: 99, background: '#6ee7a1' }} />
+                    <span style={{ marginLeft: 10, flex: 1, fontSize: 11, padding: '3px 12px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', opacity: 0.7 }}>{p.id}.app</span>
+                  </div>
+                  <div style={{ background: '#f4e9dc', aspectRatio: '16 / 10' }}>
+                    {tab === 'video' && p.video ? (
+                      <video key={p.video} src={p.video} autoPlay muted loop playsInline controls style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={shot} src={p.images[shot]} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', animation: 'ps-slide 450ms ease-out both' }} />
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            {tab === 'screens' && n > 1 && arrow('›', () => setShot((shot + 1) % n))}
           </div>
+
+          {tab === 'screens' && n > 1 && (
+            <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+              {p.images.map((src, i) => (
+                <button
+                  key={src}
+                  className="ps-btn"
+                  onClick={() => setShot(i)}
+                  style={{ width: 70, height: 46, padding: 0, overflow: 'hidden', borderRadius: 9, border: `2px solid ${i === shot ? accent : 'rgba(255,255,255,0.14)'}`, opacity: i === shot ? 1 : 0.55, background: '#f4e9dc' }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

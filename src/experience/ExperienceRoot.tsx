@@ -13,11 +13,18 @@ import { DESK_HEIGHT } from '@/config/scene.config';
 import { FadeOverlay } from '@/ui/FadeOverlay';
 import { BedroomHud } from '@/ui/BedroomHud';
 import { MuteToggle } from '@/ui/MuteToggle';
+import { GesturePanel } from '@/ui/GesturePanel';
+import { SeasonVeil } from '@/ui/SeasonVeil';
 import { IS_LOW_PERF } from '@/lib/perfTier';
 import { useExperience } from '@/state/experienceStore';
 import { sceneAnim } from '@/state/sceneAnim';
 
 const DEV = process.env.NODE_ENV !== 'production';
+
+function SeasonVeilGate() {
+  const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+  return inRoom ? <SeasonVeil /> : null;
+}
 
 /** The whole experience: the WebGL canvas plus every DOM overlay. */
 export function ExperienceRoot() {
@@ -52,6 +59,8 @@ export function ExperienceRoot() {
       <FadeOverlay />
       <BedroomHud />
       <MuteToggle />
+      <GesturePanel />
+      <SeasonVeilGate />
 
       <Leva hidden={!DEV} collapsed />
     </div>

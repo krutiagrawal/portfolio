@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { SCREEN_PX_W, SCREEN_PX_H } from './ProjectsScreen';
 import gsap from 'gsap';
 import { OrthographicCamera, OrbitControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -9,12 +10,16 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useBedroom } from '@/state/bedroomStore';
 import { bedroomRefs } from './refs';
 
-const TARGET = new THREE.Vector3(0, 1.5, 0);
+export const ROOM_TARGET = new THREE.Vector3(0, 1.5, 0);
+const TARGET = ROOM_TARGET;
 const AZIMUTH = Math.PI / 4;
 const POLAR = 0.96;
 const DIST = 16;
 
-function homePosition() {
+/** Zoom that frames the whole room for a viewport of this size. */
+export const roomHomeZoom = (w: number, h: number) => Math.min(w / 9.4, h / 9.1);
+
+export function homePosition() {
   return new THREE.Vector3(
     TARGET.x + DIST * Math.sin(POLAR) * Math.sin(AZIMUTH),
     TARGET.y + DIST * Math.cos(POLAR),
@@ -35,7 +40,7 @@ export function BedroomCamera() {
   const saved = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; zoom: number } | null>(null);
   const tween = useRef<gsap.core.Tween | null>(null);
 
-  const homeZoom = useMemo(() => Math.min(size.width / 9.4, size.height / 9.1), [size.width, size.height]);
+  const homeZoom = useMemo(() => roomHomeZoom(size.width, size.height), [size.width, size.height]);
   const home = useMemo(() => homePosition(), []);
 
   // Keep the framing responsive while the visitor is browsing the room.
@@ -103,7 +108,8 @@ export function BedroomCamera() {
       const screenH = (screen as THREE.Mesh).geometry instanceof THREE.PlaneGeometry
         ? ((screen as THREE.Mesh).geometry as THREE.PlaneGeometry).parameters.height * screen.getWorldScale(new THREE.Vector3()).y
         : 0.3;
-      const zoom = (size.height * 0.66) / screenH;
+      const screenW = screenH * (SCREEN_PX_W / SCREEN_PX_H);
+      const zoom = Math.min((size.height * 0.8) / screenH, (size.width * 0.84) / screenW);
       run(center.clone().addScaledVector(normal, 10), center, zoom, 1.7);
     } else if (view === 'room' && saved.current) {
       run(saved.current.pos, saved.current.target, saved.current.zoom, 1.4);

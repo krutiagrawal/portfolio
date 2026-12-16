@@ -7,6 +7,8 @@ import type { ChromaticAberrationEffect } from 'postprocessing';
 import { sceneAnim } from '@/state/sceneAnim';
 import { useExperience } from '@/state/experienceStore';
 import { IS_LOW_PERF } from '@/lib/perfTier';
+import { SEASONS } from '@/config/seasons';
+import { useSeason } from '@/state/seasonStore';
 
 /**
  * Base grade is a whisper of high-threshold bloom so the lamp bulb (and later
@@ -18,6 +20,7 @@ import { IS_LOW_PERF } from '@/lib/perfTier';
 export function PostFX() {
   const chromaRef = useRef<ChromaticAberrationEffect | null>(null);
   const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+  const bloom = SEASONS[useSeason((s) => s.applied)].light.bloom;
 
   useFrame(() => {
     // Small bright additive sprites (the portal's sparks/glyphs) fringe very
@@ -30,7 +33,7 @@ export function PostFX() {
   return (
     <EffectComposer multisampling={IS_LOW_PERF ? 0 : 4} stencilBuffer>
       <Bloom
-        intensity={inRoom ? 0.5 : 0.15}
+        intensity={inRoom ? bloom : 0.15}
         luminanceThreshold={inRoom ? 0.9 : 0.95}
         luminanceSmoothing={0.2}
         mipmapBlur={!IS_LOW_PERF}

@@ -7,6 +7,9 @@ import { makeRng } from '@/experience/textures/textureUtils';
 import { makeBeamTexture, makeGlowTexture } from './extraTextures';
 import { ROOM, WINDOW } from './Shell';
 import { SUN_POS } from './BedroomLights';
+import { seasonLive } from './seasonLive';
+import { SEASONS } from '@/config/seasons';
+import { useSeason } from '@/state/seasonStore';
 
 const H = ROOM.half;
 
@@ -30,15 +33,22 @@ export function LightShafts() {
     }));
   }, []);
 
+  const season = useSeason((s) => s.applied);
+  const groupRef = useRef<THREE.Group>(null);
+  const beamColor = useMemo(() => new THREE.Color(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    beamColor.set(SEASONS[season].light.sun);
+    if (groupRef.current) groupRef.current.visible = seasonLive.shafts > 0.02;
     refs.current.forEach((m, i) => {
-      if (m) m.opacity = beams[i].o * (0.75 + 0.25 * Math.sin(t * beams[i].f + beams[i].p));
+      if (!m) return;
+      m.opacity = beams[i].o * seasonLive.shafts * (0.75 + 0.25 * Math.sin(t * beams[i].f + beams[i].p));
+      m.color.lerp(beamColor, 0.05);
     });
   });
 
   return (
-    <group>
+    <group ref={groupRef}>
       {beams.map((b, i) => (
         <group key={i} position={[b.x, b.y, -H + 0.12]} quaternion={quat}>
           {[0, Math.PI / 2].map((r) => (
@@ -115,7 +125,7 @@ export function DustMotes() {
   );
 }
 
-function FairyString({ from, to, sag = 0.28, count = 12, seed = 1 }: { from: [number, number, number]; to: [number, number, number]; sag?: number; count?: number; seed?: number }) {
+export function FairyString({ from, to, sag = 0.28, count = 12, seed = 1 }: { from: [number, number, number]; to: [number, number, number]; sag?: number; count?: number; seed?: number }) {
   const mats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const { wire, bulbs } = useMemo(() => {
     const a = new THREE.Vector3(...from);

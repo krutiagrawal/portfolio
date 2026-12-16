@@ -4,12 +4,15 @@ import { useEffect, useState } from 'react';
 import { useExperience } from '@/state/experienceStore';
 import { useBedroom } from '@/state/bedroomStore';
 import { CERTS } from '@/data/certificates';
+import { useSeason } from '@/state/seasonStore';
+import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
-  background: 'rgba(92,52,20,0.78)',
-  color: '#fff1d6',
-  border: '1px solid rgba(255,225,170,0.4)',
-  backdropFilter: 'blur(8px)',
+  background: 'var(--s-glass)',
+  color: 'var(--s-text)',
+  border: '1px solid var(--s-border)',
+  backdropFilter: 'blur(14px)',
+  transition: 'background 0.8s, color 0.8s, border-color 0.8s',
   borderRadius: 999,
   padding: '10px 18px',
   fontSize: 14,
@@ -25,6 +28,7 @@ export function BedroomHud() {
   const setView = useBedroom((s) => s.setView);
   const openCert = useBedroom((s) => s.openCert);
   const [showHint, setShowHint] = useState(false);
+  const def = useSeasonDef();
 
   useEffect(() => {
     if (!inRoom) return;
@@ -40,6 +44,8 @@ export function BedroomHud() {
     if (!inRoom) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setView('room');
+      if (view === 'room' && e.key === 'ArrowRight') useSeason.getState().step(1);
+      if (view === 'room' && e.key === 'ArrowLeft') useSeason.getState().step(-1);
       if (view === 'certificate' && e.key === 'ArrowRight') openCert((activeCert + 1) % CERTS.length);
       if (view === 'certificate' && e.key === 'ArrowLeft') openCert((activeCert + CERTS.length - 1) % CERTS.length);
     };
@@ -55,10 +61,11 @@ export function BedroomHud() {
   const cert = CERTS[activeCert];
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-30" style={{ fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
-      <div style={{ position: 'absolute', top: 24, left: 28, color: '#5a3515', opacity: 0.9 }}>
+    <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
+      <div style={{ position: 'absolute', top: 24, left: 28, color: 'var(--s-ink)', opacity: view === 'laptop' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
         <div style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
-        <div style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>developer&apos;s room</div>
+        <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
+        <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
       </div>
 
       {view === 'room' && (
@@ -67,7 +74,7 @@ export function BedroomHud() {
             <div style={chip}>{hover}</div>
           ) : (
             <div style={{ ...chip, opacity: showHint ? 1 : 0, transition: 'opacity 0.8s' }}>
-              Drag to look around · click the computer for my projects · a frame for certificates · the record player for music
+              Drag to look around · click the computer for my projects · a frame for certificates · the record player for music · ← → change the season · or try hand gestures (bottom right)
             </div>
           )}
         </div>

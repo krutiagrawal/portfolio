@@ -10,7 +10,7 @@ import { makeProjectsThumbTexture } from './textures';
 import { bedroomRefs } from './refs';
 import { ProjectsScreen, SCREEN_PX_W, SCREEN_PX_H } from './ProjectsScreen';
 
-const SCREEN_W = 0.82;
+const SCREEN_W = 0.9;
 // drei's <Html transform> shrinks its content by 1/40 (its default distanceFactor of 10).
 const HTML_UNIT = 40;
 const SCREEN_H = SCREEN_W * (SCREEN_PX_H / SCREEN_PX_W);
