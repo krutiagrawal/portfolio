@@ -179,8 +179,7 @@ export function FairyLights() {
       <FairyString from={[-H + 0.07, y, -0.9]} to={[-H + 0.07, y, 1.2]} seed={2} />
       <FairyString from={[-H + 0.07, y, 1.2]} to={[-H + 0.07, y, 3.1]} seed={3} />
       {/* back wall, left of the window */}
-      <FairyString from={[-2.9, y + 0.05, -H + 0.07]} to={[-0.9, y + 0.05, -H + 0.07]} seed={4} />
-      <FairyString from={[-0.9, y + 0.05, -H + 0.07]} to={[0.55, y + 0.05, -H + 0.07]} seed={5} count={8} />
+      <FairyString from={[-2.9, y + 0.05, -H + 0.07]} to={[-1.15, y + 0.05, -H + 0.07]} seed={4} />
     </group>
   );
 }

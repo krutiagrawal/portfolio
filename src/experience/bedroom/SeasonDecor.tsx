@@ -74,7 +74,7 @@ function Wreath() {
 function Garland() {
   const { tube, berries } = useMemo(() => {
     const z = hz + 0.22;
-    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.1, 3.96, z), new THREE.Vector3(1.0, 3.5, z), new THREE.Vector3(3.1, 3.96, z));
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.1, 4.06, z), new THREE.Vector3(1.0, 3.78, z), new THREE.Vector3(3.1, 4.06, z));
     return { tube: new THREE.TubeGeometry(curve, 48, 0.06, 8, false), berries: Array.from({ length: 16 }, (_, i) => curve.getPoint((i + 0.5) / 16)) };
   }, []);
   return (
@@ -88,7 +88,7 @@ function Garland() {
           <meshStandardMaterial color="#c8202f" roughness={0.5} />
         </mesh>
       ))}
-      <FairyString from={[-1.1, 3.98, hz + 0.3]} to={[3.1, 3.98, hz + 0.3]} sag={0.22} count={22} seed={7} />
+      <FairyString from={[-1.1, 4.1, hz + 0.3]} to={[3.1, 4.1, hz + 0.3]} sag={0.08} count={22} seed={7} />
     </group>
   );
 }
