@@ -47,11 +47,11 @@ export const toScreen = (p: Pt): Pt => ({
 });
 
 const PALM_HOLD_MS = 1100;
-const SWIPE_DIST = 0.26; // screen-normalised sweep that counts as a swipe
-const SWIPE_WINDOW_MS = 550;
-const SWIPE_SPEED = 0.6; // screen widths per second
+const SWIPE_DIST = 0.17; // screen-normalised sweep that counts as a swipe
+const SWIPE_WINDOW_MS = 700;
+const SWIPE_SPEED = 0.35; // screen widths per second
 const SWIPE_RETURN_LOCK_MS = 1000; // the hand coming back after a swipe must not swipe the other way
-const SWIPE_COOLDOWN_MS = 1500;
+const SWIPE_COOLDOWN_MS = 1200;
 const LOST_GRACE_MS = 180;
 /** [tip, mcp] per finger. */
 const FINGERS: [number, number][] = [
@@ -203,27 +203,28 @@ export class GestureInterpreter {
     // MOST of the sweep looked like an open hand (pointing sweeps are mostly 1 finger, so they don't count).
     if (pose !== 'fist') {
       const pc = toScreen(info.palmCenter);
-      this.swipeTrail.push({ t: nowMs, x: pc.x, y: pc.y, open: info.extCount >= 4 });
+      this.swipeTrail.push({ t: nowMs, x: pc.x, y: pc.y, open: info.extCount >= 3 });
       while (this.swipeTrail.length && nowMs - this.swipeTrail[0].t > SWIPE_WINDOW_MS) this.swipeTrail.shift();
-      const tr = this.swipeTrail;
-      const first = tr[0];
-      const last = tr[tr.length - 1];
-      const dx = last.x - first.x;
-      const dy = last.y - first.y;
-      const secs = (last.t - first.t) / 1000;
-      const openShare = tr.filter((p) => p.open).length / tr.length;
-      // Deliberate = open hand throughout, one clean direction (no back-and-forth wobble), fast enough.
-      let agree = 0;
-      for (let i = 1; i < tr.length; i++) if ((tr[i].x - tr[i - 1].x) * dx > 0) agree++;
-      const dir = dx > 0 ? 1 : -1;
-      const returnStroke = dir === -this.lastSwipeDir && nowMs < this.swipeCool + SWIPE_RETURN_LOCK_MS;
-      if (
-        tr.length >= 4 && secs >= 0.15 && openShare >= 0.8 && agree >= 0.75 * (tr.length - 1) &&
-        nowMs > this.swipeCool && !returnStroke &&
-        Math.abs(dx) > SWIPE_DIST && Math.abs(dy) < 0.5 * Math.abs(dx) && Math.abs(dx) / secs >= SWIPE_SPEED
-      ) {
-        out.swipe = dir;
-        this.lastSwipeDir = dir;
+      // Try every start point so a hand that lingers before the sweep still counts.
+      let hit = 0;
+      const all = this.swipeTrail;
+      for (let st = 0; st <= all.length - 4 && !hit; st++) {
+        const tr = all.slice(st);
+        const first = tr[0];
+        const last = tr[tr.length - 1];
+        const dx = last.x - first.x;
+        const dy = last.y - first.y;
+        const secs = (last.t - first.t) / 1000;
+        if (secs < 0.12 || Math.abs(dx) < SWIPE_DIST) continue;
+        const openShare = tr.filter((p) => p.open).length / tr.length;
+        let agree = 0;
+        for (let i = 1; i < tr.length; i++) if ((tr[i].x - tr[i - 1].x) * dx > 0) agree++;
+        if (openShare >= 0.6 && agree >= 0.6 * (tr.length - 1) && Math.abs(dy) < 0.7 * Math.abs(dx) && Math.abs(dx) / secs >= SWIPE_SPEED) hit = dx > 0 ? 1 : -1;
+      }
+      const returnStroke = hit === -this.lastSwipeDir && nowMs < this.swipeCool + SWIPE_RETURN_LOCK_MS;
+      if (hit && nowMs > this.swipeCool && !returnStroke) {
+        out.swipe = hit as 1 | -1;
+        this.lastSwipeDir = hit;
         this.swipeCool = nowMs + SWIPE_COOLDOWN_MS;
         this.swipeTrail = [];
         this.palmSince = null;
