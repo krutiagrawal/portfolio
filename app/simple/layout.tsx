@@ -49,9 +49,9 @@ const yatraOne = Yatra_One({
   display: 'swap',
 });
 
-// Applies the persisted (or OS-default) theme to <html> before first paint,
+// Applies the persisted theme (light unless the visitor chose dark) to <html> before first paint,
 // so light/dark never flashes the wrong way on load.
-const THEME_INIT_SCRIPT = `(function(){try{var k='simple-portfolio-theme';var stored=localStorage.getItem(k);var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',dark);}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k='simple-portfolio-theme';var stored=localStorage.getItem(k);var dark=stored==='dark';document.documentElement.classList.toggle('dark',dark);}catch(e){}})();`;
 
 export default function SimpleLayout({ children }: { children: ReactNode }) {
   // The root layout's <body> is `overflow: hidden` (the immersive experience

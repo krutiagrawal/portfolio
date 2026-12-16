@@ -71,7 +71,7 @@ export function ModeGate() {
         blurb="A clean, fast, editorial portfolio. About, featured projects, experience, education and skills, with no sound and no wait."
         cta="Read the portfolio"
         note="Works everywhere, including your phone."
-        tone="#E0703F"
+        tone="#B5502B"
         flex={flex('simple')}
         visible={visible}
         onHover={setHover}
@@ -80,10 +80,11 @@ export function ModeGate() {
         tick={tick}
         imgClass="object-contain"
         inset="inset-x-0 top-[6%] h-[34%] md:top-[9%] md:h-[46%]"
-        bg="#241a12"
-        dark
+        bg="#f3e6d1"
+        dark={false}
+        light
       />
-      <p className="pointer-events-none absolute left-1/2 top-5 z-20 -translate-x-1/2 font-mono text-[0.62rem] uppercase tracking-widest2 text-white/70 mix-blend-difference">
+      <p className="pointer-events-none absolute left-1/2 top-5 z-20 -translate-x-1/2 rounded-full bg-void/70 px-4 py-1.5 font-mono text-[0.62rem] uppercase tracking-widest2 text-white/85 backdrop-blur">
         Kruti Agrawal
       </p>
     </div>
@@ -108,6 +109,7 @@ function Half({
   inset,
   bg,
   dark,
+  light = false,
 }: {
   mode: Mode;
   eyebrow: string;
@@ -126,6 +128,7 @@ function Half({
   inset: string;
   bg: string;
   dark: boolean;
+  light?: boolean;
 }) {
   const active = tick % shots.length;
   return (
@@ -154,7 +157,9 @@ function Half({
       <div
         className="absolute inset-0"
         style={{
-          background: dark
+          background: light
+            ? 'linear-gradient(0deg, rgba(243,230,209,0.98) 0%, rgba(243,230,209,0.9) 42%, rgba(243,230,209,0) 74%)'
+            : dark
             ? 'linear-gradient(0deg, rgba(20,13,8,0.96) 0%, rgba(20,13,8,0.7) 42%, rgba(20,13,8,0) 72%)'
             : 'linear-gradient(0deg, rgba(45,24,6,0.94) 0%, rgba(45,24,6,0.72) 40%, rgba(45,24,6,0.1) 72%)',
         }}
@@ -165,16 +170,16 @@ function Half({
         <p className="mb-2 font-mono text-[0.68rem] md:mb-3 uppercase tracking-widest2" style={{ color: tone }}>
           {eyebrow}
         </p>
-        <h2 className="mb-2 font-sans text-2xl font-semibold leading-tight text-white md:mb-3 md:text-5xl">{title}</h2>
-        <p className="mb-6 hidden max-w-md font-sans text-sm font-light leading-relaxed text-white/75 md:block md:text-[0.95rem]">{blurb}</p>
+        <h2 className="mb-2 font-sans text-2xl font-semibold leading-tight md:mb-3 md:text-5xl" style={{ color: light ? '#2e1c10' : '#fff' }}>{title}</h2>
+        <p className="mb-6 hidden max-w-md font-sans text-sm font-light leading-relaxed md:block md:text-[0.95rem]" style={{ color: light ? 'rgba(46,28,16,0.75)' : 'rgba(255,255,255,0.75)' }}>{blurb}</p>
         <span
-          className="inline-flex items-center gap-3 rounded-full border px-6 py-3 font-mono text-xs uppercase tracking-widest text-white backdrop-blur transition-all duration-300 group-hover:gap-5"
-          style={{ borderColor: `${tone}aa`, background: `${tone}26` }}
+          className="inline-flex items-center gap-3 rounded-full border px-6 py-3 font-mono text-xs uppercase tracking-widest backdrop-blur transition-all duration-300 group-hover:gap-5"
+          style={{ color: light ? '#2e1c10' : '#fff', borderColor: `${tone}aa`, background: `${tone}26` }}
         >
           {cta}
           <span aria-hidden>→</span>
         </span>
-        <p className="mt-4 hidden font-mono text-[0.6rem] tracking-widest text-white/45 md:block">{note}</p>
+        <p className="mt-4 hidden font-mono text-[0.6rem] tracking-widest md:block" style={{ color: light ? 'rgba(46,28,16,0.5)' : 'rgba(255,255,255,0.45)' }}>{note}</p>
       </div>
     </button>
   );
