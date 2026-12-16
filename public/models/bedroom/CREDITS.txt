@@ -1,0 +1,7 @@
+3D assets used in the bedroom scene
+- maple_a.glb / maple_b.glb: "Maple Trees" by Quaternius (CC0) via poly.pizza/m/iGFtQd0PJO, split per tree
+- floorlamp.glb: "Lamp Round Floor" by Kenney (CC0)
+- plantB.glb: "Houseplant" by Quaternius (CC0)
+- k_SheenChair.glb: SheenChair, Wayfair / Khronos glTF Sample Assets (CC BY 4.0)
+- k_GlassVaseFlowers.glb: GlassVaseFlowers, Eric Chadwick / Khronos glTF Sample Assets (CC BY 4.0)
+

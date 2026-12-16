@@ -154,28 +154,28 @@ export function useSceneTimeline(): void {
         tl.to(sceneAnim, { chroma: 1, duration: 2.5, ease: 'power2.in' }, 0);
         tl.to(sceneAnim, { chroma: 0.15, duration: 1.6, ease: 'power2.out' }, 3.4);
         tl.to(sceneAnim, { fade: 0.0, duration: 0.5 }, 0);
-        next('S10_COMING_SOON');
+        // Whiteless dip to black just before the hand-off to the bedroom, so
+        // the cut from tunnel to room is hidden behind the fade.
+        tl.to(sceneAnim, { fade: 1, duration: 0.6, ease: 'power2.in' }, (PHASE_DURATION.S9_TUNNEL ?? 5) - 0.6);
+        next('S10_ROOM');
         break;
 
-      case 'S10_COMING_SOON': {
-        // Settle into darkness with a few slow, faint drifting particles.
-        // `objectsReveal` fades down alongside `tunnel` — otherwise it'd sit
-        // at 1 forever (nothing else ever resets it) and PortalTunnel's
-        // `active = max(objectsReveal, tunnel)` would keep everything at
-        // full opacity instead of settling to the intended faint drift.
-        //
-        // This fade-to-darkness is held off until AFTER the "COMING SOON"
-        // DOM overlay has fully arrived (ComingSoon.tsx's 400ms trigger delay
-        // + globals.css's `.coming-soon-arrival` 3200ms animation = 3600ms
-        // total) — it used to start immediately at t=0, dimming the backdrop
-        // WHILE the text was still flying in, which read as the scene going
-        // dark before the arrival had actually finished. Text lands first,
-        // fully lit; only then does everything else fade out around it.
-        const textSettled = 3.6;
-        tl.to(sceneAnim, { chroma: 0, breathing: 0.6, duration: 2.0 }, textSettled);
-        tl.to(sceneAnim, { portalForm: 0, duration: 1.5 }, textSettled);
-        tl.to(sceneAnim, { objectsReveal: 0.12, duration: 2.5, ease: 'power2.out' }, textSettled);
-        tl.to(sceneAnim, { tunnel: 0.12, duration: 2.5, ease: 'power2.out' }, textSettled);
+      case 'S10_ROOM': {
+        // Arrival in the bedroom. The tunnel/portal actors are hidden by Stage
+        // (atOrAfter S10), so just zero every portal-era value and fade up
+        // from black into the diorama.
+        tl.set(sceneAnim, {
+          portalForm: 0,
+          tunnel: 0,
+          objectsReveal: 0,
+          screenConfine: 0,
+          chroma: 0,
+          breathing: 0,
+          camDive: 0,
+          roomLight: 1,
+          fade: 1,
+        });
+        tl.to(sceneAnim, { fade: 0, duration: 1.6, ease: 'power2.out' }, 0.25);
         break;
       }
 

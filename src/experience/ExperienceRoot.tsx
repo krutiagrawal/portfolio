@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { ACESFilmicToneMapping, PCFSoftShadowMap } from 'three';
@@ -10,15 +11,24 @@ import { useAudioDirector } from '@/audio/useAudioDirector';
 import { useSceneTimeline } from './rig/useSceneTimeline';
 import { DESK_HEIGHT } from '@/config/scene.config';
 import { FadeOverlay } from '@/ui/FadeOverlay';
-import { ComingSoon } from '@/ui/ComingSoon';
+import { BedroomHud } from '@/ui/BedroomHud';
 import { MuteToggle } from '@/ui/MuteToggle';
 import { IS_LOW_PERF } from '@/lib/perfTier';
+import { useExperience } from '@/state/experienceStore';
+import { sceneAnim } from '@/state/sceneAnim';
 
 const DEV = process.env.NODE_ENV !== 'production';
 
 /** The whole experience: the WebGL canvas plus every DOM overlay. */
 export function ExperienceRoot() {
   useSceneTimeline();
+  // Dev shortcut: /immersive?room jumps straight to the bedroom.
+  useEffect(() => {
+    if (DEV && new URLSearchParams(window.location.search).has('room')) {
+      sceneAnim.fade = 0;
+      useExperience.getState().setPhase('S10_ROOM');
+    }
+  }, []);
   useAudioDirector();
 
   return (
@@ -28,6 +38,7 @@ export function ExperienceRoot() {
         dpr={IS_LOW_PERF ? 1 : [1, 1.75]}
         gl={{
           antialias: !IS_LOW_PERF,
+          stencil: true, // the bedroom window is a stencil portal onto the backyard
           toneMapping: ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
           powerPreference: 'high-performance',
@@ -39,7 +50,7 @@ export function ExperienceRoot() {
       </Canvas>
 
       <FadeOverlay />
-      <ComingSoon />
+      <BedroomHud />
       <MuteToggle />
 
       <Leva hidden={!DEV} collapsed />

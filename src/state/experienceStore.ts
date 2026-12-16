@@ -17,7 +17,7 @@ export const PHASES = [
   'S7_IDENTITY', // Identity Found, beat
   'S8_PORTAL_FORM', // monitor becomes a liquid-glass portal, camera dives in
   'S9_TUNNEL', // flight through the abstract tunnel
-  'S10_COMING_SOON', // arrival
+  'S10_ROOM', // arrival: the isometric developer bedroom (final, interactive)
 ] as const;
 
 export type Phase = (typeof PHASES)[number];

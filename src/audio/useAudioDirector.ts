@@ -50,7 +50,7 @@ export function useAudioDirector(): void {
         audioEngine.fadeInBed('portalAmbience', FADE.in);
         audioEngine.fadeOutBed('room', FADE.out);
         break;
-      case 'S10_COMING_SOON':
+      case 'S10_ROOM':
         audioEngine.play('comingSoon');
         break;
       default:

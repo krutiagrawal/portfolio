@@ -2,9 +2,10 @@
 
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { EffectComposer, Bloom, ChromaticAberration } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, ChromaticAberration, Vignette } from '@react-three/postprocessing';
 import type { ChromaticAberrationEffect } from 'postprocessing';
 import { sceneAnim } from '@/state/sceneAnim';
+import { useExperience } from '@/state/experienceStore';
 import { IS_LOW_PERF } from '@/lib/perfTier';
 
 /**
@@ -16,6 +17,7 @@ import { IS_LOW_PERF } from '@/lib/perfTier';
  */
 export function PostFX() {
   const chromaRef = useRef<ChromaticAberrationEffect | null>(null);
+  const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
 
   useFrame(() => {
     // Small bright additive sprites (the portal's sparks/glyphs) fringe very
@@ -26,10 +28,10 @@ export function PostFX() {
   });
 
   return (
-    <EffectComposer multisampling={IS_LOW_PERF ? 0 : 4}>
+    <EffectComposer multisampling={IS_LOW_PERF ? 0 : 4} stencilBuffer>
       <Bloom
-        intensity={0.15}
-        luminanceThreshold={0.95}
+        intensity={inRoom ? 0.5 : 0.15}
+        luminanceThreshold={inRoom ? 0.9 : 0.95}
         luminanceSmoothing={0.2}
         mipmapBlur={!IS_LOW_PERF}
       />
@@ -42,6 +44,7 @@ export function PostFX() {
         radialModulation={false}
         modulationOffset={0}
       />
+      <Vignette eskil={false} offset={0.25} darkness={inRoom ? 0.28 : 0} />
     </EffectComposer>
   );
 }

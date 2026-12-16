@@ -14,6 +14,7 @@ import { CorkboardNotes } from './models/CorkboardNotes';
 import { PortalTunnel } from './portal/PortalTunnel';
 import { CameraRig } from './rig/CameraRig';
 import { CORKBOARD } from '@/config/scene.config';
+import { BedroomScene } from './bedroom/BedroomScene';
 
 /**
  * The full cinematic stage: the static room/desk from Scene 1, plus the actors
@@ -49,6 +50,11 @@ export function Stage() {
     const pastPortal = useExperience.getState().atOrAfter('S9_TUNNEL');
     if (physicalRef.current) physicalRef.current.visible = !pastPortal && sceneAnim.portalForm < 0.85;
   });
+
+  // Final phase: the isometric bedroom replaces the intro room + tunnel entirely.
+  const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+
+  if (inRoom) return <BedroomScene />;
 
   return (
     <>

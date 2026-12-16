@@ -8,77 +8,9 @@ import { SectionHeading } from './SectionHeading';
 import { ProjectMedia } from './ProjectMedia';
 import { ProjectDialog } from './ProjectDialog';
 
-export type Project = {
-  id: string;
-  /** Short label shown on the nav pill — usually the same as `name`. */
-  pill: string;
-  name: string;
-  role: string;
-  year: string;
-  description: string;
-  tech: string[];
-  /** Screenshot/photo paths for the dialog's Images tab. Dummy wireframe mockups until real screenshots exist. */
-  images: string[];
-  /** Public path to a walkthrough video for the dialog's Walkthrough tab. Undefined until real media exists. */
-  video?: string;
-  /** Which device chrome the dialog frames this project's images/video in. */
-  frame: 'browser' | 'phone';
-};
+import { PROJECTS, type Project } from '@/data/projects';
 
-const PROJECTS: Project[] = [
-  {
-    id: 'arth-website',
-    pill: 'ARTH — Website',
-    name: 'ARTH — Website',
-    role: 'Founder',
-    year: '2025',
-    description:
-      'ARTH is a platform I founded to make tree-planting simple, personal, and trackable. Users can pledge to plant trees, log their plantings, and build a visible record of their environmental impact over time — turning a one-off good deed into an ongoing habit.',
-    tech: ['Tech stack — add yours'],
-    images: [
-      '/projects/arth-website-1.svg',
-      '/projects/arth-website-2.svg',
-      '/projects/arth-website-3.svg',
-      '/projects/arth-website-4.svg',
-    ],
-    frame: 'browser',
-  },
-  {
-    id: 'arth-mobile',
-    pill: 'ARTH — Mobile App',
-    name: 'ARTH — Mobile App',
-    role: 'Founder',
-    year: '2025',
-    description:
-      'The native mobile companion to ARTH, bringing the same tree-pledging and tracking experience to phones — built so logging a new tree takes seconds, not a sit-down session.',
-    tech: ['Tech stack — add yours'],
-    images: [
-      '/projects/arth-mobile-1.svg',
-      '/projects/arth-mobile-2.svg',
-      '/projects/arth-mobile-3.svg',
-      '/projects/arth-mobile-4.svg',
-    ],
-    video: '/projects/arth-mobile-walkthrough.mp4',
-    frame: 'phone',
-  },
-  {
-    id: 'factoryshield',
-    pill: 'FactoryShield',
-    name: 'FactoryShield',
-    role: 'Role — add yours',
-    year: '2025',
-    description:
-      'An ERP dashboard built for a company performing third-party inspections of construction machinery — cranes and similar heavy equipment — and issuing the government-mandated certificates that keep them legally operational. The system manages inspection scheduling, records, and certificate issuance in one place.',
-    tech: ['Tech stack — add yours'],
-    images: [
-      '/projects/factoryshield-1.svg',
-      '/projects/factoryshield-2.svg',
-      '/projects/factoryshield-3.svg',
-      '/projects/factoryshield-4.svg',
-    ],
-    frame: 'browser',
-  },
-];
+export type { Project };
 
 /** Depth = itemIndex - activeIndex. 0 is centered and visible; anything else is off-screen and invisible — no partial "peek" at rest. Mirrored (negated xPercent) for the left vs. right side. */
 function slotFor(depth: number) {

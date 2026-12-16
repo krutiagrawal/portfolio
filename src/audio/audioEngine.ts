@@ -60,6 +60,14 @@ class AudioEngine {
     this.ids.delete(role);
   }
 
+  /** Ease a running bed to a fraction of its configured volume (ducking under music). */
+  setBedLevel(role: AudioRole, level: number, duration = 0.6): void {
+    const howl = this.howls.get(role);
+    const id = this.ids.get(role);
+    if (!howl || id === undefined) return;
+    howl.fade(howl.volume(id) as number, AUDIO[role].volume * level, duration * 1000, id);
+  }
+
   /** Play a one-shot at its configured volume. */
   play(role: AudioRole): void {
     if (!this.unlocked) return;
