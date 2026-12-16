@@ -19,7 +19,7 @@ export function OtherProjects() {
       <div className="reveal-item mb-6 flex items-center gap-3">
         <span className="h-px w-8 bg-rust/50" aria-hidden />
         <p className="font-rajdhani text-xs font-semibold uppercase tracking-[0.35em] text-rust">
-          In Brief &mdash; More Projects
+          In Brief: More Projects
         </p>
       </div>
       <div

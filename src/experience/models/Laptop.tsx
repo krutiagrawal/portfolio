@@ -198,7 +198,7 @@ export function Laptop() {
       screenDefaults.height = size.z * SCREEN_HEIGHT_FILL_FRACTION;
     } else {
       console.warn(
-        '[Laptop] splitMeshByZ found no triangles above LAPTOP.lidZThreshold — hingePivot was never created, ' +
+        '[Laptop] splitMeshByZ found no triangles above LAPTOP.lidZThreshold - hingePivot was never created, ' +
           'so the physical lid will not open/close and the screen UI has nowhere to attach.',
       );
     }

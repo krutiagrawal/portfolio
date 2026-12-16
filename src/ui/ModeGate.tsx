@@ -50,7 +50,7 @@ export function ModeGate() {
           />
           <ModeCard
             title="Simple Portfolio"
-            description="A clean, fast, editorial read of the work — no sound, no wait."
+            description="A clean, fast, editorial read of the work. No sound, no wait."
             accent="rust"
             onClick={() => enter('simple')}
           />

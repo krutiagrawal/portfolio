@@ -48,7 +48,7 @@ export function ContactForm() {
       <div className="flex w-full flex-col items-start gap-2 text-left">
         <p className="font-display text-lg font-bold text-brown dark:text-beige">Message sent.</p>
         <p className="font-serif text-sm text-brown/70 dark:text-beige/70">
-          Thanks for reaching out — I&rsquo;ll get back to you soon.
+          Thanks for reaching out. I&rsquo;ll get back to you soon.
         </p>
         <button
           type="button"

@@ -20,13 +20,13 @@ export type Project = {
 export const PROJECTS: Project[] = [
   {
     id: 'arth-website',
-    pill: 'ARTH — Website',
-    name: 'ARTH — Website',
+    pill: 'ARTH Website',
+    name: 'ARTH Website',
     role: 'Founder',
     year: '2025',
     description:
-      'ARTH is a platform I founded to make tree-planting simple, personal, and trackable. Users can pledge to plant trees, log their plantings, and build a visible record of their environmental impact over time — turning a one-off good deed into an ongoing habit.',
-    tech: ['Tech stack — add yours'],
+      'ARTH is a platform I founded to make tree-planting simple, personal, and trackable. Users can pledge to plant trees, log their plantings, and build a visible record of their environmental impact over time, turning a one-off good deed into an ongoing habit.',
+    tech: ['Tech stack coming soon'],
     images: [
       '/projects/arth-website-1.svg',
       '/projects/arth-website-2.svg',
@@ -37,13 +37,13 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'arth-mobile',
-    pill: 'ARTH — Mobile App',
-    name: 'ARTH — Mobile App',
+    pill: 'ARTH Mobile App',
+    name: 'ARTH Mobile App',
     role: 'Founder',
     year: '2025',
     description:
-      'The native mobile companion to ARTH, bringing the same tree-pledging and tracking experience to phones — built so logging a new tree takes seconds, not a sit-down session.',
-    tech: ['Tech stack — add yours'],
+      'The native mobile companion to ARTH, bringing the same tree-pledging and tracking experience to phones, built so logging a new tree takes seconds, not a sit-down session.',
+    tech: ['Tech stack coming soon'],
     images: [
       '/projects/arth-mobile-1.svg',
       '/projects/arth-mobile-2.svg',
@@ -57,10 +57,10 @@ export const PROJECTS: Project[] = [
     id: 'factoryshield',
     pill: 'FactoryShield',
     name: 'FactoryShield',
-    role: 'Role — add yours',
+    role: 'Role to be added',
     year: '2025',
     description:
-      'An ERP dashboard built for a company performing third-party inspections of construction machinery — cranes and similar heavy equipment — and issuing the government-mandated certificates that keep them legally operational. The system manages inspection scheduling, records, and certificate issuance in one place.',
+      'An ERP dashboard built for a company performing third-party inspections of construction machinery (cranes and similar heavy equipment) and issuing the government-mandated certificates that keep them legally operational. The system manages inspection scheduling, records, and certificate issuance in one place.',
     tech: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Flask', 'PostgreSQL', 'SQLAlchemy', 'JWT auth', 'PDF generation', 'Playwright'],
     images: [
       '/projects/factoryshield/clients.png',
@@ -71,12 +71,12 @@ export const PROJECTS: Project[] = [
       '/projects/factoryshield/portal.png',
     ],
     captions: [
-      'Client directory — filters, renewals and Excel export',
-      'Client profile — machinery inventory, invoicing and payments at a glance',
-      'Issued certificates — site, operator and inspection certificates in one register',
-      'Certificate generator — click-to-edit certificates with signature and stamp',
-      'GST tax invoices — generated, previewed and downloaded as PDF',
-      'Client portal — certificates, equipment and renewal alerts for the customer',
+      'Client directory: filters, renewals and Excel export',
+      'Client profile: machinery inventory, invoicing and payments at a glance',
+      'Issued certificates: site, operator and inspection certificates in one register',
+      'Certificate generator: click-to-edit certificates with signature and stamp',
+      'GST tax invoices: generated, previewed and downloaded as PDF',
+      'Client portal: certificates, equipment and renewal alerts for the customer',
     ],
     video: '/projects/factoryshield/product-tour.mp4',
     frame: 'browser',

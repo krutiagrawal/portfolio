@@ -135,7 +135,7 @@ export function RecordPlayer({ pos = [0, 0, 0], rotY = 0, scale = 1 }: { pos?: [
     });
   });
 
-  const label = playing ? 'Lift the needle — pause “La Vie en Rose”' : 'Drop the needle — play “La Vie en Rose”';
+  const label = playing ? 'Lift the needle to pause “La Vie en Rose”' : 'Drop the needle to play “La Vie en Rose”';
 
   return (
     <group

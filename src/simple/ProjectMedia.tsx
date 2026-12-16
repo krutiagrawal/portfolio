@@ -37,7 +37,7 @@ export function ProjectMedia({
         )}
       </div>
       <figcaption className="mt-2 border-t border-rust/15 pt-2 font-rajdhani text-[0.65rem] uppercase tracking-[0.25em] text-brown/50 dark:text-beige/50">
-        Fig. &mdash; {label}
+        Fig. {label}
       </figcaption>
     </figure>
   );
