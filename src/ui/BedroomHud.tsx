@@ -5,6 +5,8 @@ import { useExperience } from '@/state/experienceStore';
 import { useBedroom } from '@/state/bedroomStore';
 import { CERTS } from '@/data/certificates';
 import { useSeason } from '@/state/seasonStore';
+import { useScreenInfo } from '@/hooks/useScreenInfo';
+import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
 import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
@@ -19,6 +21,23 @@ const chip: React.CSSProperties = {
   letterSpacing: 0.3,
 };
 
+const HINTS_DESKTOP = [
+  ['drag', 'look around'],
+  ['computer', 'my projects'],
+  ['frames', 'certificates'],
+  ['record player', 'music'],
+  ['← →', 'change season'],
+];
+
+const HINTS_TOUCH = [
+  ['drag', 'look around'],
+  ['pinch', 'zoom'],
+  ['tap computer', 'my projects'],
+  ['tap frames', 'certificates'],
+  ['tap record player', 'music'],
+  ['buttons below', 'change season'],
+];
+
 /** DOM overlay for the bedroom: intro hint, hover label, back button and the certificate lightbox. */
 export function BedroomHud() {
   const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
@@ -28,7 +47,10 @@ export function BedroomHud() {
   const setView = useBedroom((s) => s.setView);
   const openCert = useBedroom((s) => s.openCert);
   const [showHint, setShowHint] = useState(false);
+  const [showMobileProjects, setShowMobileProjects] = useState(false);
   const def = useSeasonDef();
+  const { touch, compact, width } = useScreenInfo();
+  const narrow = width < 640;
 
   useEffect(() => {
     if (!inRoom) return;
@@ -57,18 +79,29 @@ export function BedroomHud() {
     if (view !== 'room') setShowHint(false);
   }, [view]);
 
+  // The phone projects page fades in once the camera has flown to the monitor (same beat as the in-world UI on desktop).
+  useEffect(() => {
+    if (view === 'laptop' && compact) {
+      const t = setTimeout(() => setShowMobileProjects(true), 900);
+      return () => clearTimeout(t);
+    }
+    setShowMobileProjects(false);
+  }, [view, compact]);
+
   if (!inRoom) return null;
   const cert = CERTS[activeCert];
+  const hints = touch ? HINTS_TOUCH : HINTS_DESKTOP;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
-      <div style={{ position: 'absolute', top: 24, left: 28, color: 'var(--s-ink)', opacity: view === 'laptop' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
-        <div style={{ fontSize: 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
+      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
+        <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
         <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
-        <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
+        <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
       </div>
 
-      {view === 'room' && hover && (
+      {/* No hover on a touchscreen, and the bottom edge belongs to the season dock there. */}
+      {view === 'room' && hover && !touch && (
         <div style={{ position: 'absolute', bottom: 34, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
           <div style={chip}>{hover}</div>
         </div>
@@ -78,12 +111,13 @@ export function BedroomHud() {
         <div
           style={{
             position: 'absolute',
-            left: 28,
-            bottom: 28,
+            left: narrow ? 18 : 28,
+            // Phones: sit above the season dock instead of underneath it.
+            bottom: narrow ? 96 : 28,
             display: 'flex',
             flexDirection: 'column',
             gap: 7,
-            fontSize: 14,
+            fontSize: narrow ? 13 : 14,
             letterSpacing: 0.3,
             lineHeight: 1.35,
             color: 'var(--s-ink)',
@@ -91,13 +125,7 @@ export function BedroomHud() {
             transition: 'opacity 0.8s, color 0.8s',
           }}
         >
-          {[
-            ['drag', 'look around'],
-            ['computer', 'my projects'],
-            ['frames', 'certificates'],
-            ['record player', 'music'],
-            ['← →', 'change season'],
-          ].map(([k, v]) => (
+          {hints.map(([k, v]) => (
             <div key={k}>
               <span style={{ fontWeight: 700, marginRight: 10 }}>{k}</span>
               <span style={{ opacity: 0.8 }}>{v}</span>
@@ -106,15 +134,17 @@ export function BedroomHud() {
         </div>
       )}
 
-      {view === 'laptop' && (
+      {view === 'laptop' && !compact && (
         <button
           className="pointer-events-auto"
           onClick={() => setView('room')}
           style={{ ...chip, position: 'absolute', top: 24, right: 84, cursor: 'pointer' }}
         >
-          ← Back to the room (Esc)
+          ← Back to the room{touch ? '' : ' (Esc)'}
         </button>
       )}
+
+      {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} />}
 
       {view === 'certificate' && (
         <div
@@ -129,6 +159,7 @@ export function BedroomHud() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 18,
+            padding: '0 12px',
             animation: 'bedroom-screen-in 300ms ease-out both',
           }}
         >
@@ -137,20 +168,20 @@ export function BedroomHud() {
             src={cert.src}
             alt={cert.alt}
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '82vw', maxHeight: '72vh', borderRadius: 8, boxShadow: '0 20px 80px rgba(0,0,0,0.6)' }}
+            style={{ maxWidth: narrow ? '92vw' : '82vw', maxHeight: '72dvh', borderRadius: 8, boxShadow: '0 20px 80px rgba(0,0,0,0.6)' }}
           />
           <div style={{ color: '#f4e9dc', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: 18 }}>{cert.name}</div>
             <div style={{ fontSize: 13, opacity: 0.6, marginTop: 4 }}>{cert.org}</div>
           </div>
           <div style={{ display: 'flex', gap: 12 }} onClick={(e) => e.stopPropagation()}>
-            <button style={{ ...chip, cursor: 'pointer' }} onClick={() => openCert((activeCert + CERTS.length - 1) % CERTS.length)}>
+            <button style={{ ...chip, cursor: 'pointer' }} aria-label="Previous certificate" onClick={() => openCert((activeCert + CERTS.length - 1) % CERTS.length)}>
               ←
             </button>
             <button style={{ ...chip, cursor: 'pointer' }} onClick={() => setView('room')}>
-              Close (Esc)
+              Close{touch ? '' : ' (Esc)'}
             </button>
-            <button style={{ ...chip, cursor: 'pointer' }} onClick={() => openCert((activeCert + 1) % CERTS.length)}>
+            <button style={{ ...chip, cursor: 'pointer' }} aria-label="Next certificate" onClick={() => openCert((activeCert + 1) % CERTS.length)}>
               →
             </button>
           </div>

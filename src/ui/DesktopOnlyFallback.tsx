@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
+
 /**
- * Shown on touch / small / low-power devices. On-theme, not a 3D scene — all the
- * quality budget is reserved for desktop.
+ * Shown only when the browser can't create a WebGL context, so the 3D room
+ * can't run at all. Points at the Simple portfolio, which works everywhere.
  */
 export function DesktopOnlyFallback() {
   return (
@@ -17,15 +19,18 @@ export function DesktopOnlyFallback() {
           Kruti Agrawal
         </p>
         <h1 className="mb-5 font-sans text-2xl font-extralight tracking-[0.35em] text-signal">
-          COMING SOON
+          3D UNAVAILABLE
         </h1>
         <p className="max-w-xs font-mono text-[0.7rem] leading-relaxed tracking-widest text-signal/45">
-          This experience is crafted for a larger screen. Please return on a desktop
-          to step inside.
+          This browser can&apos;t run the 3D room (WebGL is off or unsupported). Try another browser,
+          or read the portfolio the simple way.
         </p>
-        <div className="mt-6 font-mono text-signal/60">
-          <span className="caret">▍</span>
-        </div>
+        <Link
+          href="/simple"
+          className="mt-8 rounded-full border border-signal/30 px-6 py-3 font-mono text-[0.7rem] uppercase tracking-widest text-signal/80"
+        >
+          Read the portfolio →
+        </Link>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useBedroom } from '@/state/bedroomStore';
+import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { Box, C } from './parts';
 import { makeProjectsThumbTexture } from './textures';
 import { bedroomRefs } from './refs';
@@ -30,6 +31,9 @@ export function Computer() {
   const markerRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const [showUi, setShowUi] = useState(false);
+  // On small screens the 1280x800 monitor UI would be unreadable, so BedroomHud
+  // shows a full-screen phone layout over the canvas instead (ProjectsScreenMobile).
+  const { compact } = useScreenInfo();
 
   useEffect(() => {
     bedroomRefs.screen = screenRef.current;
@@ -108,7 +112,7 @@ export function Computer() {
           toneMapped={false}
         />
       </mesh>
-      {showUi && (
+      {showUi && !compact && (
         <group position={[0.0225, cy, 0]} rotation={[0, Math.PI / 2, 0]} scale={(SCREEN_W / SCREEN_PX_W) * HTML_UNIT}>
           <Html transform zIndexRange={[20, 10]}>
             <ProjectsScreen />

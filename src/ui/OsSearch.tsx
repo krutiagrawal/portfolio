@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useExperience, normalizeName, TARGET_NAME } from '@/state/experienceStore';
+import { useScreenInfo } from '@/hooks/useScreenInfo';
 
 const CYAN = '#57B8FF';
 const AMBER = '#FFB14A';
@@ -23,6 +24,7 @@ export function OsSearch() {
   const setTyped = useExperience((s) => s.setTyped);
   const setPhase = useExperience((s) => s.setPhase);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { touch } = useScreenInfo();
   const [hint, setHint] = useState(false);
 
   const visible = phase === 'S4_OS_READY' || phase === 'S5_TYPING' || phase === 'S6_SEARCHING' || phase === 'S7_IDENTITY';
@@ -197,6 +199,36 @@ export function OsSearch() {
             </button>
           </div>
         </div>
+      )}
+
+      {!searching && !found && touch && canType && (
+        // Typing into a small in-world field on a phone is fiddly, so offer the
+        // one answer the field accepts as a tap: it fills the name, lets it land,
+        // then submits the same way Enter would.
+        <button
+          onClick={() => {
+            setTyped('Kruti Agrawal');
+            setPhase('S5_TYPING');
+            setTimeout(() => {
+              if (useExperience.getState().phase === 'S5_TYPING') setPhase('S6_SEARCHING');
+            }, 700);
+          }}
+          style={{
+            pointerEvents: 'auto',
+            marginTop: -12,
+            padding: '12px 26px',
+            borderRadius: 999,
+            border: `1px solid ${CYAN}66`,
+            background: 'rgba(11,20,31,0.72)',
+            color: 'rgba(232,242,251,0.85)',
+            fontFamily: 'var(--font-mono), ui-monospace, monospace',
+            fontSize: 15,
+            letterSpacing: '0.04em',
+            cursor: 'pointer',
+          }}
+        >
+          Tap to search &ldquo;Kruti Agrawal&rdquo;
+        </button>
       )}
 
       {searching && (

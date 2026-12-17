@@ -4,41 +4,45 @@ export interface DeviceCapability {
   ready: boolean;
   /** True when the full 3D experience should run. */
   capable: boolean;
-  reason: 'ok' | 'mobile' | 'tiny';
+  /** Primary input is a finger (phone/tablet) — no hover, no keyboard shortcuts. */
+  touch: boolean;
+  reason: 'ok' | 'no-webgl';
+}
+
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    // Hand the context back so this probe doesn't eat one of the browser's few WebGL slots.
+    (gl as WebGLRenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Desktop/laptop is the target. We only fall back for *genuine* phones/tablets —
- * a device whose primary pointer is coarse (touch) AND that has no fine pointer
- * (mouse/trackpad). Touchscreen laptops keep the full experience because they
- * still expose a fine pointer. A tiny viewport is the last-resort guard.
- *
- * Note: we deliberately do NOT block on `innerHeight < N` (a 768px laptop reports
- * ~640px after browser chrome), on `deviceMemory`, or on `prefers-reduced-motion`
- * — those wrongly locked real laptops out.
+ * Phones and tablets run the same experience as desktop (the renderer already
+ * scales cost via IS_LOW_PERF, and the UI adapts to touch and narrow screens),
+ * so the only hard requirement left is WebGL itself. `touch` is reported so
+ * overlays can swap keyboard hints for touch ones.
  */
 export function useDeviceCapability(): DeviceCapability {
   const [state, setState] = useState<DeviceCapability>({
     ready: false,
     capable: false,
+    touch: false,
     reason: 'ok',
   });
 
   useEffect(() => {
-    const evaluate = (): DeviceCapability => {
-      const coarsePrimary = window.matchMedia('(pointer: coarse)').matches;
-      const hasFinePointer = window.matchMedia('(any-pointer: fine)').matches;
-      const isMobile = coarsePrimary && !hasFinePointer;
-
-      // Only genuinely tiny viewports (phones) are excluded on size alone.
-      const tiny = Math.min(window.innerWidth, window.innerHeight) < 480;
-
-      if (isMobile) return { ready: true, capable: false, reason: 'mobile' };
-      if (tiny) return { ready: true, capable: false, reason: 'tiny' };
-      return { ready: true, capable: true, reason: 'ok' };
-    };
-
-    setState(evaluate());
+    const touch =
+      window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+    setState(
+      hasWebGL()
+        ? { ready: true, capable: true, touch, reason: 'ok' }
+        : { ready: true, capable: false, touch, reason: 'no-webgl' },
+    );
   }, []);
 
   return state;

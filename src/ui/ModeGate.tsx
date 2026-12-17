@@ -84,9 +84,9 @@ export function ModeGate() {
         mode="immersive"
         eyebrow="01 / Immersive"
         title="Step into the room"
-        blurb="A cozy 3D bedroom that changes with the seasons. Click the computer for my projects, play the record, or control it all with your hand."
+        blurb="A cozy 3D bedroom that changes with the seasons. Click the computer for my projects, play the record, or control it all with your hand (on desktop)."
         cta="Enter the room"
-        note="Best on desktop. Sound on, headphones welcome."
+        note="Works on phones too, best on a big screen. Sound on, headphones welcome."
         tone="#F2C27A"
         flex={flex('immersive')}
         visible={visible}

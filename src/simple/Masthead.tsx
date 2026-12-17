@@ -124,7 +124,7 @@ export function Masthead() {
     // itself from computed style silently loses the percentage intent and
     // the tween no-ops, which is exactly what happened the last time this
     // element's transform came from anywhere but GSAP.
-    gsap.set(face, { yPercent: 100, opacity: 1 });
+    gsap.set(face, { yPercent: 100, opacity: 1, force3D: true });
 
     const state = {
       locked: false,
@@ -499,7 +499,7 @@ export function Masthead() {
         // height is sized (64/72svh below), so it reads identically on a
         // phone and a desktop instead of vanishing on one and gaping on the
         // other.
-        className="pointer-events-none absolute bottom-[-1svh] inset-x-0 mx-auto w-full aspect-[1536/1464] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
+        className="pointer-events-none absolute will-change-transform bottom-[-1svh] inset-x-0 mx-auto w-full aspect-[1536/1464] max-w-none sm:aspect-auto sm:w-fit sm:h-[64svh] sm:max-w-[92vw] lg:h-[72svh]"
         style={reducedMotion ? undefined : { opacity: 0 }}
       >
         {/* object-cover (not contain) below sm — see the box's own comment
@@ -519,6 +519,8 @@ export function Masthead() {
           alt=""
           className="h-full w-full object-cover object-center sm:h-full sm:w-auto sm:max-w-full sm:object-contain sm:object-bottom"
           draggable={false}
+          decoding="sync"
+          loading="eager"
         />
       </div>
 

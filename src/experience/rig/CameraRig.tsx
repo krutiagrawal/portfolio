@@ -9,6 +9,28 @@ import { sceneAnim } from '@/state/sceneAnim';
 import { breathingOffset, tunnelShakeOffset } from '@/hooks/useBreathing';
 import { CAMERA_POSES, SCENE1_CAMERA, TUNNEL_CAMERA } from '@/config/scene.config';
 
+/**
+ * Every pose's `fov` is vertical and was framed on a landscape desktop window.
+ * On a narrower window (a phone held upright) the same vertical fov would crop
+ * the laptop and tunnel off the sides, so widen it to keep the *horizontal*
+ * field of view at what it is at REF_ASPECT. Landscape and desktop are untouched.
+ */
+const REF_ASPECT = 1.6;
+const MAX_FOV = 100;
+/**
+ * Held upright, "the whole laptop fits" leaves its screen about 60% of the
+ * display width — too small to read or tap. Portrait screens get a tighter
+ * horizontal field of view (cropping the laptop's side margins, never its screen).
+ */
+const PORTRAIT_ZOOM = 0.72;
+function fitFovToAspect(fovDeg: number, aspect: number): number {
+  if (aspect >= REF_ASPECT) return fovDeg;
+  const half = THREE.MathUtils.degToRad(fovDeg) / 2;
+  const zoom = aspect < 0.9 ? PORTRAIT_ZOOM : 1;
+  const widened = 2 * Math.atan(Math.tan(half) * (REF_ASPECT / aspect) * zoom);
+  return Math.min(MAX_FOV, THREE.MathUtils.radToDeg(widened));
+}
+
 const TUNNEL_POS = new THREE.Vector3(...TUNNEL_CAMERA.position);
 const TUNNEL_TARGET = new THREE.Vector3(...TUNNEL_CAMERA.target);
 
@@ -92,7 +114,7 @@ export function CameraRig() {
     tmpTarget.current.add(shake.current.pos);
 
     camera.position.copy(tmpPos.current);
-    camera.fov = fov;
+    camera.fov = fitFovToAspect(fov, state.size.width / state.size.height);
     camera.updateProjectionMatrix();
     camera.lookAt(tmpTarget.current);
     camera.rotateX(breathe.current.rot.x + shake.current.rot.x);

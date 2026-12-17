@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useExperience } from '@/state/experienceStore';
 import { useGesture, gestureLive } from '@/state/gestureStore';
 import { useSeason } from '@/state/seasonStore';
+import { useBedroom } from '@/state/bedroomStore';
+import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { SEASON_ORDER, SEASONS } from '@/config/seasons';
 import { GestureEngine } from '@/cv/gestureEngine';
 import { SeasonIcon } from './SeasonIcons';
@@ -51,6 +53,8 @@ function Corner({ pos }: { pos: 'tl' | 'tr' | 'bl' | 'br' }) {
 /** Bottom-right dock: the season switcher, the hand-control toggle, and the live CV card. */
 export function GesturePanel() {
   const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+  const view = useBedroom((s) => s.view);
+  const { touch, compact } = useScreenInfo();
   const def = useSeasonDef();
   const target = useSeason((s) => s.target);
   const go = useSeason((s) => s.go);
@@ -130,6 +134,8 @@ export function GesturePanel() {
   }, []);
 
   if (!inRoom) return null;
+  // The phone projects page is full-screen; the dock would float over it.
+  const hideDock = compact && view !== 'room';
   const pz = POSE[hands ? pose : 'none'] ?? POSE.none;
 
   return (
@@ -157,7 +163,7 @@ export function GesturePanel() {
         <span style={{ position: 'absolute', inset: 13, borderRadius: '50%', background: 'var(--s-accent)' }} />
       </div>
 
-      <div style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 40, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12, maxWidth: 'calc(100vw - 40px)' }}>
+      <div style={{ position: 'fixed', right: 20, bottom: 'max(20px, env(safe-area-inset-bottom))', zIndex: 40, display: hideDock ? 'none' : 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 12, maxWidth: 'calc(100vw - 40px)' }}>
         {/* ---- live camera + CV card (the <video>/<canvas> stay mounted so the engine always has them) ---- */}
         <div
           data-gesture-ui
@@ -257,7 +263,8 @@ export function GesturePanel() {
 
         {/* ---- the dock: hand toggle + season switcher ---- */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button
+          {/* Webcam hand tracking is a desktop feature: a phone is held in the hand, not set up facing it. */}
+          {!touch && <button
             data-gesture-ui
             className="gp-btn gp-glass"
             onClick={on ? stop : start}
@@ -276,7 +283,7 @@ export function GesturePanel() {
           >
             <span style={{ fontSize: 17 }}>✋</span>
             {on ? 'Hand control on' : 'Use hand gestures'}
-          </button>
+          </button>}
 
           <div className="gp-glass" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: 5, borderRadius: 999 }} role="group" aria-label="Season">
             <button className="gp-btn" aria-label="Previous season" onClick={() => step(-1)} style={navBtn}>

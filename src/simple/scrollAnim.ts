@@ -133,11 +133,11 @@ export const PROJECTS_CAROUSEL = {
  */
 export const HERO_FACE_POP = {
   /** Rise: fully hidden (yPercent 100) -> flush with the bottom edge (yPercent 0). */
-  duration: 0.45,
-  ease: 'power2.out',
-  /** The sink plays while scroll is already being handed back, so it leans out rather than in. */
-  sinkDuration: 0.45,
-  sinkEase: 'power2.in',
+  duration: 0.7,
+  ease: 'power3.out',
+  /** The sink plays while scroll is already being handed back; inOut (not a pure `in`) so it eases away from rest instead of lurching. */
+  sinkDuration: 0.6,
+  sinkEase: 'power2.inOut',
   /** Minimum wheel deltaY (px) before a step fires; matches the other pinned sections. */
   wheelThreshold: 45,
   /** Minimum vertical touch drag (px) before a step fires. */
