@@ -85,8 +85,11 @@ const chipLabel: CSSProperties = { fontSize: 11, letterSpacing: 2, textTransform
 /**
  * A large, always-the-same-place way back to the room, for every focused view
  * (bookshelf, corkboard, monitor). It is deliberately big: a hand-tracked cursor
- * drifts a little, so a small target loses its 0.7s hold-to-click. When hand
- * control is on it grows further and says that holding an open palm also works.
+ * drifts a little, so a small target loses its 0.7s hold-to-click. It sits top-centre
+ * because that is the easiest spot to reach with a hand: the cursor is mirrored and
+ * trimmed 14% off every edge, so the screen's bottom corners need the hand at the very
+ * edge of the camera's view, where tracking drops out. When hand control is on it grows
+ * further and says that holding an open palm also works.
  */
 export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean }) {
   const setView = useBedroom((s) => s.setView);
@@ -99,8 +102,7 @@ export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean 
       style={{
         ...glass,
         position: 'absolute',
-        left: narrow ? 14 : 28,
-        ...(narrow ? { top: 124 } : { bottom: 36 }),
+        ...(narrow ? { left: 14, top: 124 } : { left: '50%', top: 16, transform: 'translateX(-50%)' }),
         display: 'flex',
         alignItems: 'center',
         gap: 12,
