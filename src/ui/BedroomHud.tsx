@@ -100,7 +100,7 @@ export function BedroomHud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
-      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
+      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' || view === 'education' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
         <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
         <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>

@@ -154,12 +154,23 @@ export function BedroomCamera() {
         availH = size.height - 190;
         dx = panel / 2;
       }
-      const zoom = Math.min(availW / (spot.w * 1.12), availH / (h * 1.1));
+      let zoom = Math.min(availW / (spot.w * 1.12), availH / (h * 1.1));
+      // The bookshelf is wedged in the back-left corner, so centring it would show
+      // empty space beside it. Frame the back wall instead: the wall's left edge sits
+      // at the screen edge, with the shelf first and the certificates and window after it.
+      if (view === 'education' && !narrow) zoom = (size.height - 110) / (h * 1.05);
       const back = spot.normal.clone();
       const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize();
       const up = new THREE.Vector3().crossVectors(back, right).normalize();
       const target = new THREE.Vector3(spot.center.x, cy, spot.center.z);
-      target.addScaledVector(right, dx / zoom).addScaledVector(up, -dy / zoom);
+      if (view === 'education') {
+        const wallLeft = -3.3; // world x of the room's left edge
+        const margin = narrow ? 12 : 16; // px of screen left of it
+        target.x = wallLeft + (size.width / 2 - margin) / zoom;
+        target.addScaledVector(up, -dy / zoom);
+      } else {
+        target.addScaledVector(right, dx / zoom).addScaledVector(up, -dy / zoom);
+      }
       run(target.clone().addScaledVector(back, spot.dist), target, zoom, 1.4);
     } else if (view === 'room' && saved.current) {
       focusKind.current = null;

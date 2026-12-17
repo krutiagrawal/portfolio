@@ -135,9 +135,11 @@ function Desk() {
 }
 
 function Bed() {
-  // Faces +z, headboard against the back wall (z = -H).
+  const view = useBedroom((s) => s.view);
+  // Faces +z, headboard against the back wall (z = -H). Hidden while the camera is square-on to the
+  // bookshelf: its near plane would slice the bed open.
   return (
-    <group position={[1.25, 0, 0]}>
+    <group position={[1.25, 0, 0]} visible={view !== 'education'}>
       <Box size={[2.1, 1.0, 0.1]} pos={[0, 0.5, -H + 0.08]} color={C.wood} rough={0.6} radius={0.03} />
       <Box size={[2.0, 0.22, 2.25]} pos={[0, 0.2, -H + 1.2]} color={C.woodDark} rough={0.6} radius={0.03} />
       {[-0.95, 0.95].map((x) => (
