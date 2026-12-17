@@ -127,7 +127,7 @@ export function GestureController() {
     const free = controls.enabled && view === 'room' && !resetTween.current?.isActive();
 
     // ---- portfolio screen: a fist drag or the peace sign scrolls the content under the cursor ----
-    if (view === 'laptop') {
+    if (view !== 'room' && view !== 'certificate') {
       const sc = gestureLive.shown ?? gestureLive.cursor;
       const el = sc ? scrollableAt(sc.x * window.innerWidth, sc.y * window.innerHeight) : null;
       const fistDy = Math.abs(gestureLive.dy) < ORBIT_DEADZONE ? 0 : gestureLive.dy;

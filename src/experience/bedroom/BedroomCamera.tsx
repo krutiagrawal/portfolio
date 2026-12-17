@@ -9,6 +9,7 @@ import { useThree } from '@react-three/fiber';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useBedroom } from '@/state/bedroomStore';
 import { bedroomRefs } from './refs';
+import { SPOTS } from './spots';
 
 export const ROOM_TARGET = new THREE.Vector3(0, 1.5, 0);
 const TARGET = ROOM_TARGET;
@@ -39,6 +40,8 @@ export function BedroomCamera() {
   const camRef = useRef<THREE.OrthographicCamera>(null);
   const saved = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; zoom: number } | null>(null);
   const tween = useRef<gsap.core.Tween | null>(null);
+  /** What the camera is currently flown to, so hopping between panels of the same object doesn't re-fly. */
+  const focusKind = useRef<string | null>(null);
 
   const homeZoom = useMemo(() => roomHomeZoom(size.width, size.height), [size.width, size.height]);
   const home = useMemo(() => homePosition(), []);
@@ -96,11 +99,19 @@ export function BedroomCamera() {
       });
     };
 
-    if (view === 'laptop') {
+    const onScreen = view === 'laptop' || view === 'skills';
+    const spot = view === 'education' ? SPOTS.education : view === 'experience' ? SPOTS.experience : null;
+    const narrow = size.width < 640;
+
+    if (onScreen) {
       const screen = bedroomRefs.screen;
       if (!screen) return;
-      setLimits(false);
-      saved.current = { pos: cam.position.clone(), target: controls.target.clone(), zoom: cam.zoom };
+      if (focusKind.current === 'screen') return; // already at the monitor (projects <-> skills)
+      if (!saved.current) {
+        setLimits(false);
+        saved.current = { pos: cam.position.clone(), target: controls.target.clone(), zoom: cam.zoom };
+      }
+      focusKind.current = 'screen';
       const center = new THREE.Vector3();
       const normal = new THREE.Vector3(0, 0, 1);
       screen.getWorldPosition(center);
@@ -111,7 +122,47 @@ export function BedroomCamera() {
       const screenW = screenH * (SCREEN_PX_W / SCREEN_PX_H);
       const zoom = Math.min((size.height * 0.8) / screenH, (size.width * 0.84) / screenW);
       run(center.clone().addScaledVector(normal, 10), center, zoom, 1.7);
+    } else if (spot) {
+      if (focusKind.current === view) return;
+      if (!saved.current) {
+        setLimits(false);
+        saved.current = { pos: cam.position.clone(), target: controls.target.clone(), zoom: cam.zoom };
+      }
+      focusKind.current = view;
+      // Square-on to the object, like the monitor. The info card takes the right of
+      // the screen (a bottom sheet on a phone), so fit the object into what's left
+      // and aim the camera a little past it to land it in the middle of that space.
+      let h: number = spot.h;
+      let cy = spot.center.y;
+      if (view === 'education' && narrow) {
+        // a phone's free area is short: frame the sign and the upper shelves, not the whole bookcase
+        h = 1.9;
+        cy = 1.95;
+      }
+      let availW: number;
+      let availH: number;
+      let dx = 0; // px the free area's centre sits left of the screen centre
+      let dy = 0; // px it sits above it
+      if (narrow) {
+        const sheet = 0.46 * size.height + 10;
+        availW = size.width - 128;
+        availH = size.height - sheet - 120;
+        dy = size.height / 2 - (110 + size.height - sheet - 8) / 2;
+      } else {
+        const panel = Math.min(440, 0.36 * size.width) + 28;
+        availW = size.width - panel - 56;
+        availH = size.height - 190;
+        dx = panel / 2;
+      }
+      const zoom = Math.min(availW / (spot.w * 1.12), availH / (h * 1.1));
+      const back = spot.normal.clone();
+      const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize();
+      const up = new THREE.Vector3().crossVectors(back, right).normalize();
+      const target = new THREE.Vector3(spot.center.x, cy, spot.center.z);
+      target.addScaledVector(right, dx / zoom).addScaledVector(up, -dy / zoom);
+      run(target.clone().addScaledVector(back, spot.dist), target, zoom, 1.4);
     } else if (view === 'room' && saved.current) {
+      focusKind.current = null;
       run(saved.current.pos, saved.current.target, saved.current.zoom, 1.4);
       saved.current = null;
     }

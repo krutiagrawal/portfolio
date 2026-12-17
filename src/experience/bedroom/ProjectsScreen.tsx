@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { PROJECTS } from '@/data/projects';
+import { useBedroom } from '@/state/bedroomStore';
 
 export const SCREEN_PX_W = 1280;
 export const SCREEN_PX_H = 800;
@@ -91,7 +92,14 @@ export function ProjectsScreen() {
           <span style={{ width: 12, height: 12, borderRadius: 99, background: '#6ee7a1' }} />
         </div>
         <div style={{ fontSize: 14, opacity: 0.55, letterSpacing: 1 }}>kruti / selected work</div>
-        <div className="ps-scroll" style={{ marginLeft: 'auto', display: 'flex', gap: 8, overflowX: 'auto', maxWidth: 800 }}>
+        <button
+          className="ps-btn"
+          onClick={() => useBedroom.getState().setView('skills')}
+          style={{ marginLeft: 'auto', whiteSpace: 'nowrap', padding: '10px 16px', borderRadius: 99, fontSize: 14, border: '1px solid rgba(123,227,166,0.45)', background: 'rgba(123,227,166,0.1)', color: '#7BE3A6' }}
+        >
+          $ skills ›
+        </button>
+        <div className="ps-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', maxWidth: 680 }}>
           {PROJECTS.map((pr, i) => {
             const on = i === sel;
             const a = ACCENTS[i % ACCENTS.length];

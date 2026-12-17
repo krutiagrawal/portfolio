@@ -10,6 +10,7 @@ import { Box, C } from './parts';
 import { makeProjectsThumbTexture } from './textures';
 import { bedroomRefs } from './refs';
 import { ProjectsScreen, SCREEN_PX_W, SCREEN_PX_H } from './ProjectsScreen';
+import { SkillsTerminal } from './SkillsTerminal';
 
 const SCREEN_W = 0.9;
 // drei's <Html transform> shrinks its content by 1/40 (its default distanceFactor of 10).
@@ -42,13 +43,16 @@ export function Computer() {
     };
   }, []);
 
+  // The monitor serves two pages: projects ('laptop') and a skills terminal ('skills').
+  const onMonitor = view === 'laptop' || view === 'skills';
+
   useEffect(() => {
-    if (view === 'laptop') {
+    if (onMonitor) {
       const t = setTimeout(() => setShowUi(true), 900);
       return () => clearTimeout(t);
     }
     setShowUi(false);
-  }, [view]);
+  }, [onMonitor]);
 
   useEffect(() => {
     if (view !== 'room' && hovered) {
@@ -115,7 +119,7 @@ export function Computer() {
       {showUi && !compact && (
         <group position={[0.0225, cy, 0]} rotation={[0, Math.PI / 2, 0]} scale={(SCREEN_W / SCREEN_PX_W) * HTML_UNIT}>
           <Html transform zIndexRange={[20, 10]}>
-            <ProjectsScreen />
+            {view === 'skills' ? <SkillsTerminal variant="monitor" onSwitch={() => setView('laptop')} /> : <ProjectsScreen />}
           </Html>
         </group>
       )}

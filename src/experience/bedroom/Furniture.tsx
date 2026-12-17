@@ -12,6 +12,10 @@ import { RecordPlayer } from './RecordPlayer';
 import { CoffeeMaker } from './CoffeeMaker';
 import { CupOnSaucer } from './Cup';
 import { makeFurTexture } from './extraTextures';
+import { TapHint } from './TapHint';
+import { CareerBoard } from './CareerBoard';
+import { EducationMarker } from './EducationMarker';
+import { EDUCATION_COLORS } from '@/data/profile';
 
 const H = ROOM.half;
 
@@ -119,7 +123,7 @@ function Desk() {
       <Plant pos={[-2.9, 0.78, -0.4]} scale={0.55} leaves={6} seed={5} potColor="#d9cdbd" />
 
       {/* chair */}
-      <group position={[-1.75, 0, -0.55]} rotation={[0, Math.PI / 2 + 0.12, 0]} visible={view !== 'laptop'}>
+      <group position={[-1.75, 0, -0.55]} rotation={[0, Math.PI / 2 + 0.12, 0]} visible={view !== 'laptop' && view !== 'skills'}>
         <OfficeChair />
       </group>
 
@@ -173,14 +177,56 @@ function Nightstand() {
   );
 }
 
+/** One degree: a fat cloth-bound book with gold bands, standing out from the filler books. */
+function DegreeBook({ x, color, h }: { x: number; color: string; h: number }) {
+  return (
+    <group position={[x, 0, 0]}>
+      <Box size={[0.085, h, 0.3]} pos={[0, h / 2, 0]} color={color} rough={0.7} />
+      <Box size={[0.088, 0.03, 0.302]} pos={[0, h * 0.72, 0]} color="#e8c36a" rough={0.35} metal={0.4} cast={false} />
+      <Box size={[0.088, 0.03, 0.302]} pos={[0, h * 0.2, 0]} color="#e8c36a" rough={0.35} metal={0.4} cast={false} />
+    </group>
+  );
+}
+
 function Bookshelf() {
+  const view = useBedroom((s) => s.view);
+  const setView = useBedroom((s) => s.setView);
+  const setHover = useBedroom((s) => s.setHover);
   const w = 1.0;
   const d = 0.42;
   const hgt = 2.6;
   const z = -H + 0.075 + d / 2;
   const shelfY = [0.78, 1.18, 1.58, 1.98, 2.38];
   return (
-    <group position={[-H + 0.075 + w / 2, 0, z]}>
+    <group
+      position={[-H + 0.075 + w / 2, 0, z]}
+      onPointerOver={(e) => {
+        if (view !== 'room') return;
+        e.stopPropagation();
+        setHover('See my education');
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHover(null);
+        document.body.style.cursor = '';
+      }}
+      onClick={(e) => {
+        if (view !== 'room') return;
+        e.stopPropagation();
+        setHover(null);
+        document.body.style.cursor = '';
+        useBedroom.getState().markSeen('shelf');
+        setView('education');
+      }}
+    >
+      <TapHint id="shelf" position={[0.17, hgt + 0.14, 0.2]} px={36} />
+      <EducationMarker top={hgt} />
+      {/* the degrees: one book each, in the order they were earned */}
+      <group position={[0.02, 1.995, 0]}>
+        <DegreeBook x={0.04} color={EDUCATION_COLORS[0]} h={0.33} />
+        <DegreeBook x={0.14} color={EDUCATION_COLORS[1]} h={0.29} />
+        <DegreeBook x={0.24} color={EDUCATION_COLORS[2]} h={0.34} />
+      </group>
       <Box size={[0.04, hgt, d]} pos={[-w / 2 + 0.02, hgt / 2, 0]} color={C.wood} />
       <Box size={[0.04, hgt, d]} pos={[w / 2 - 0.02, hgt / 2, 0]} color={C.wood} />
       <Box size={[w, hgt, 0.02]} pos={[0, hgt / 2, -d / 2 + 0.012]} color={C.woodDark} cast={false} />
@@ -219,8 +265,8 @@ function LeftWallDecor() {
       <Plant pos={[0.55, 1.64, 0.14]} scale={0.6} leaves={6} seed={61} />
 
       {/* poster + headphones */}
-      <Poster kind="grow" pos={[-1.15, 2.6, 0.02]} size={[0.62, 0.84]} />
-      <Poster kind="code" pos={[-2.05, 2.6, 0.02]} size={[0.62, 0.84]} />
+      <Poster kind="grow" pos={[-1.7, 2.6, 0.02]} size={[0.62, 0.84]} />
+      <Poster kind="code" pos={[-2.6, 2.6, 0.02]} size={[0.62, 0.84]} />
       <group position={[-0.5, 1.33, 0.02]}>
         <Box size={[0.04, 0.04, 0.06]} pos={[0, 0.1, 0.02]} color="#333" />
         <mesh position={[0, 0, 0.06]} rotation={[0, 0, 0]}>
@@ -361,6 +407,7 @@ export function Furniture() {
       <Rug />
       <AntiqueTable />
       <Greenery />
+      <CareerBoard />
     </group>
   );
 }

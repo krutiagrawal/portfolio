@@ -7,6 +7,8 @@ import { CERTS } from '@/data/certificates';
 import { useSeason } from '@/state/seasonStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
+import { SkillsTerminal } from '@/experience/bedroom/SkillsTerminal';
+import { EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
 import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
@@ -24,6 +26,8 @@ const chip: React.CSSProperties = {
 const HINTS_DESKTOP = [
   ['drag', 'look around'],
   ['computer', 'my projects'],
+  ['bookshelf', 'education'],
+  ['corkboard', 'experience'],
   ['frames', 'certificates'],
   ['record player', 'music'],
   ['← →', 'change season'],
@@ -33,6 +37,8 @@ const HINTS_TOUCH = [
   ['drag', 'look around'],
   ['pinch', 'zoom'],
   ['tap computer', 'my projects'],
+  ['tap bookshelf', 'education'],
+  ['tap corkboard', 'experience'],
   ['tap frames', 'certificates'],
   ['tap record player', 'music'],
   ['buttons below', 'change season'],
@@ -81,7 +87,7 @@ export function BedroomHud() {
 
   // The phone projects page fades in once the camera has flown to the monitor (same beat as the in-world UI on desktop).
   useEffect(() => {
-    if (view === 'laptop' && compact) {
+    if ((view === 'laptop' || view === 'skills') && compact) {
       const t = setTimeout(() => setShowMobileProjects(true), 900);
       return () => clearTimeout(t);
     }
@@ -94,7 +100,7 @@ export function BedroomHud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
-      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
+      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
         <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
         <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
@@ -152,7 +158,11 @@ export function BedroomHud() {
         </div>
       )}
 
-      {view === 'laptop' && !compact && (
+      {(view === 'room' || view === 'education' || view === 'experience') && <RoomMenu narrow={narrow} />}
+      {view === 'education' && <EducationCard narrow={narrow} />}
+      {view === 'experience' && <ExperienceCard narrow={narrow} />}
+
+      {(view === 'laptop' || view === 'skills') && !compact && (
         <button
           className="pointer-events-auto"
           onClick={() => setView('room')}
@@ -162,7 +172,8 @@ export function BedroomHud() {
         </button>
       )}
 
-      {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} />}
+      {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} onSkills={() => setView('skills')} />}
+      {view === 'skills' && compact && showMobileProjects && <SkillsTerminal variant="full" onClose={() => setView('room')} />}
 
       {view === 'certificate' && (
         <div

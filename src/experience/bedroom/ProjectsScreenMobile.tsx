@@ -27,7 +27,7 @@ const mediaCounts = (p: (typeof PROJECTS)[number]) => {
  * one you tap. Used in place of the in-world monitor UI when the screen is too
  * small to read it.
  */
-export function ProjectsScreenMobile({ onClose }: { onClose: () => void }) {
+export function ProjectsScreenMobile({ onClose, onSkills }: { onClose: () => void; onSkills?: () => void }) {
   const [sel, setSel] = useState<number | null>(null);
   const [shot, setShot] = useState(0);
   const [tab, setTab] = useState<'screens' | 'video'>('screens');
@@ -79,6 +79,11 @@ export function ProjectsScreenMobile({ onClose }: { onClose: () => void }) {
             ←
           </button>
           <div style={{ fontSize: 12, letterSpacing: 2, opacity: 0.6 }}>kruti / selected work</div>
+          {onSkills && (
+            <button className="pm-btn" onClick={onSkills} style={{ ...iconBtn, padding: '0 12px', marginLeft: 'auto', fontSize: 12 }}>
+              skills ›
+            </button>
+          )}
         </div>
 
         <div className="pm-scroll" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '22px 16px 28px' }}>
