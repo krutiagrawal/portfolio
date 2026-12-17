@@ -9,6 +9,7 @@ import { useExperience } from '@/state/experienceStore';
 import { GFX } from '@/lib/perfTier';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
+import { useQuality } from '@/state/qualityStore';
 
 /**
  * Base grade is a whisper of high-threshold bloom so the lamp bulb (and later
@@ -21,6 +22,7 @@ export function PostFX() {
   const chromaRef = useRef<ChromaticAberrationEffect | null>(null);
   const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
   const bloom = SEASONS[useSeason((s) => s.applied)].light.bloom;
+  const level = useQuality((s) => s.level);
 
   useFrame(() => {
     // Small bright additive sprites (the portal's sparks/glyphs) fringe very
@@ -30,13 +32,16 @@ export function PostFX() {
     chromaRef.current?.offset.set(amount, amount * 0.6);
   });
 
+  // minimal quality: skip the composer entirely (the renderer still tone-maps, so the look stays close)
+  if (level >= 2) return null;
+
   return (
-    <EffectComposer multisampling={GFX.msaa} stencilBuffer>
+    <EffectComposer multisampling={level === 0 ? GFX.msaa : 0} stencilBuffer>
       <Bloom
         intensity={inRoom ? bloom : 0.15}
         luminanceThreshold={inRoom ? 0.9 : 0.95}
         luminanceSmoothing={0.2}
-        mipmapBlur={GFX.bloomMip}
+        mipmapBlur={level === 0 && GFX.bloomMip}
       />
       {/* @react-three/postprocessing types this ref as `typeof ChromaticAberrationEffect`
           (the class) instead of an instance — a callback ref sidesteps the mismatch. */}

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { PerformanceMonitor, useGLTF } from '@react-three/drei';
+import { PerformanceMonitor, useGLTF, useProgress } from '@react-three/drei';
 import { ACESFilmicToneMapping, PCFSoftShadowMap } from 'three';
 import { Leva } from 'leva';
 import { Stage } from './Stage';
@@ -19,6 +19,7 @@ import { SeasonVeil } from '@/ui/SeasonVeil';
 import { GFX, IS_MOBILE } from '@/lib/perfTier';
 import { useExperience } from '@/state/experienceStore';
 import { sceneAnim } from '@/state/sceneAnim';
+import { useQuality } from '@/state/qualityStore';
 
 const DEV = process.env.NODE_ENV !== 'production';
 
@@ -52,6 +53,29 @@ export function ExperienceRoot({ skipIntro = false }: { skipIntro?: boolean }) {
   // since low-spec PCs land straight in the room without the intro.
   const [mobileDpr, setMobileDpr] = useState(() => Math.min(GFX.dprMax, window.devicePixelRatio || 1));
 
+  // Frame-rate watcher. A sag first costs resolution (down to 1x), then each further sag steps the
+  // quality level down (see qualityStore), and past the lowest level the room switches to the
+  // pre-rendered lite version. Declines are ignored while the models are loading (shader compiles and
+  // decoding always stutter), in a background tab, and for the first seconds after mount; and it acts at
+  // most once every few seconds so one bad moment can't cascade through all the levels.
+  const loading = useProgress((p) => p.active);
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
+  const dprRef = useRef(mobileDpr);
+  dprRef.current = mobileDpr;
+  const mountedAt = useRef(0);
+  const lastStep = useRef(0);
+  useEffect(() => {
+    mountedAt.current = performance.now();
+  }, []);
+  const onDecline = () => {
+    const now = performance.now();
+    if (now - mountedAt.current < 12000 || now - lastStep.current < 5000 || document.hidden || loadingRef.current) return;
+    lastStep.current = now;
+    if (dprRef.current > 1) setMobileDpr(Math.max(1, +(dprRef.current - 0.5).toFixed(2)));
+    else useQuality.getState().escalate();
+  };
+
   return (
     <div className="fixed inset-0 bg-void">
       <Canvas
@@ -67,7 +91,7 @@ export function ExperienceRoot({ skipIntro = false }: { skipIntro?: boolean }) {
         }}
         camera={{ position: [0, DESK_HEIGHT + 0.4, 1.05], fov: 42, near: 0.01, far: 100 }}
       >
-        <PerformanceMonitor flipflops={3} onDecline={() => setMobileDpr((d) => Math.max(1, +(d - 0.5).toFixed(2)))} />
+        <PerformanceMonitor flipflops={3} bounds={(rate) => [rate > 90 ? 50 : 40, 100]} onDecline={onDecline} />
         <Stage />
         <PostFX />
       </Canvas>

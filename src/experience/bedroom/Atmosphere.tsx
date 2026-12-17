@@ -10,6 +10,7 @@ import { SUN_POS } from './BedroomLights';
 import { seasonLive } from './seasonLive';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
+import { markShadowsDirty } from './ShadowScheduler';
 
 const H = ROOM.half;
 
@@ -187,6 +188,7 @@ export function FairyLights() {
 /** Eases the whole diorama a few degrees toward the pointer, plus a slow breathing sway. */
 export function ParallaxRig({ active, children }: { active: boolean; children: React.ReactNode }) {
   const group = useRef<THREE.Group>(null);
+  const shadowed = useRef({ x: 0, y: 0 }); // the rotation the shadow maps were last drawn at
   useFrame(({ pointer, clock }, dt) => {
     const g = group.current;
     if (!g) return;
@@ -195,6 +197,11 @@ export function ParallaxRig({ active, children }: { active: boolean; children: R
     const tx = active ? -pointer.y * 0.025 + Math.sin(clock.elapsedTime * 0.31) * 0.006 : 0;
     g.rotation.y += (ty - g.rotation.y) * k;
     g.rotation.x += (tx - g.rotation.x) * k;
+    // shadow maps are frozen between changes: redraw once the room has turned enough to show
+    if (Math.abs(g.rotation.y - shadowed.current.y) > 0.0025 || Math.abs(g.rotation.x - shadowed.current.x) > 0.0015) {
+      shadowed.current = { x: g.rotation.x, y: g.rotation.y };
+      markShadowsDirty();
+    }
   });
   return <group ref={group}>{children}</group>;
 }

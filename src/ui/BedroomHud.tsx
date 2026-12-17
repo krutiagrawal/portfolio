@@ -5,6 +5,7 @@ import { useExperience } from '@/state/experienceStore';
 import { useBedroom } from '@/state/bedroomStore';
 import { CERTS } from '@/data/certificates';
 import { useSeason } from '@/state/seasonStore';
+import { useQuality } from '@/state/qualityStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
 import { SkillsTerminal } from '@/experience/bedroom/SkillsTerminal';
@@ -57,7 +58,11 @@ export function BedroomHud() {
   const [showHint, setShowHint] = useState(false);
   const [showMobileProjects, setShowMobileProjects] = useState(false);
   const def = useSeasonDef();
-  const { touch, compact, width, height, layout } = useScreenInfo();
+  const { touch, compact: smallScreen, width, height, layout } = useScreenInfo();
+  const lite = useQuality((s) => s.lite);
+  const can3d = useQuality((s) => s.can3d);
+  // the lite room has no in-world monitor, so the projects / skills pages always use the full-screen version
+  const compact = smallScreen || lite;
   const narrow = width < 640;
   // phones and portrait tablets get the bottom-sheet layout for the info cards
   const sheet = layout.sheet;
@@ -126,6 +131,29 @@ export function BedroomHud() {
         >
           Simple version →
         </a>
+        {/* the two ways to see the room: the live 3D one, or a pre-rendered one that runs on anything */}
+        {(!lite || can3d) && (
+          <button
+            onClick={() => useQuality.getState().setLite(!lite, 'user')}
+            style={{
+              display: 'block',
+              padding: '6px 0',
+              border: 0,
+              background: 'none',
+              font: 'inherit',
+              fontSize: 12,
+              letterSpacing: 1,
+              color: 'var(--s-ink)',
+              opacity: 0.75,
+              textDecoration: 'underline',
+              textUnderlineOffset: 4,
+              cursor: 'pointer',
+              pointerEvents: view === 'room' ? 'auto' : 'none',
+            }}
+          >
+            {lite ? 'Full 3D room →' : 'Lite mode →'}
+          </button>
+        )}
       </div>
 
       {/* No hover on a touchscreen, and the bottom edge belongs to the season dock there. */}
@@ -149,7 +177,7 @@ export function BedroomHud() {
             letterSpacing: 0.3,
             lineHeight: 1.35,
             color: 'var(--s-ink)',
-            opacity: showHint && height >= 480 ? 0.9 : 0,
+            opacity: showHint && height >= 480 && !lite ? 0.9 : 0,
             transition: 'opacity 0.8s, color 0.8s',
           }}
         >

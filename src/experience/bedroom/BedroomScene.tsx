@@ -15,10 +15,13 @@ import { makeSeasonBackdrop } from './seasonTextures';
 import { SeasonDecor } from './SeasonDecor';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
+import { useQuality } from '@/state/qualityStore';
+import { ShadowScheduler } from './ShadowScheduler';
 
 /** The final scene: a golden-hour, isometric, orbitable developer bedroom. */
 export function BedroomScene() {
   const view = useBedroom((s) => s.view);
+  const level = useQuality((s) => s.level);
   const season = useSeason((s) => s.applied);
   const def = SEASONS[season];
   const backdrop = useMemo(() => makeSeasonBackdrop(def), [def]);
@@ -28,6 +31,7 @@ export function BedroomScene() {
       <BedroomCamera />
       <GestureController />
       <BedroomLights />
+      <ShadowScheduler />
       <Suspense fallback={null}>
         <ParallaxRig active={view === 'room'}>
           <Shell />
@@ -37,8 +41,8 @@ export function BedroomScene() {
           <Outdoors />
           <SeasonDecor />
           {def.interior.fairy && <FairyLights />}
-          <LightShafts />
-          <DustMotes />
+          {level < 2 && <LightShafts />}
+          {level < 1 && <DustMotes />}
         </ParallaxRig>
       </Suspense>
     </>

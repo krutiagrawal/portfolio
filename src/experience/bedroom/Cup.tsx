@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { Howler } from 'howler';
 import { useBedroom } from '@/state/bedroomStore';
 import { Cyl } from './parts';
+import { markShadowsDirty } from './ShadowScheduler';
 
 /** Cup dimensions. Slightly larger than the original (1.5x) at 1.8x. */
 const S = 1.8;
@@ -275,6 +276,7 @@ export function CupOnSaucer({
       return;
     }
     s.t += dt;
+    markShadowsDirty(250); // the mug (or its shards) is moving
 
     if (s.phase === 'wobble') {
       // the cup rocks back, then gets pushed

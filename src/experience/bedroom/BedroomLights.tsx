@@ -6,6 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { GFX } from '@/lib/perfTier';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
+import { useQuality } from '@/state/qualityStore';
 import { seasonLive } from './seasonLive';
 
 /** Direction the window sun travels once it is inside the room (shared with the light shafts). */
@@ -19,6 +20,7 @@ export const SUN_POS: [number, number, number] = [4.2, 7.5, -13.5];
  */
 export function BedroomLights() {
   const season = useSeason((s) => s.applied);
+  const level = useQuality((s) => s.level);
   const gl = useThree((s) => s.gl);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const amb = useRef<THREE.AmbientLight>(null);
@@ -89,7 +91,7 @@ export function BedroomLights() {
         position={SUN_POS}
         intensity={A.sunI}
         color={A.sun}
-        castShadow={GFX.sunShadow}
+        castShadow={GFX.sunShadow && level === 0}
         shadow-mapSize={[GFX.shadowMap, GFX.shadowMap]}
         shadow-camera-left={-7}
         shadow-camera-right={7}
