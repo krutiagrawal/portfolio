@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, Briefcase, ChevronRight, ExternalLink, GraduationCap, Mail, Terminal, X } from 'lucide-react';
+import { ArrowLeft, Briefcase, ChevronRight, ExternalLink, GraduationCap, Mail, Terminal, User, X } from 'lucide-react';
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa';
 import { useBedroom, type BedroomView } from '@/state/bedroomStore';
 import { useGesture } from '@/state/gestureStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
-import { CONTACT, EDUCATION, EDUCATION_COLORS, EXPERIENCE } from '@/data/profile';
+import { ABOUT, CONTACT, EDUCATION, EDUCATION_COLORS, EXPERIENCE } from '@/data/profile';
 import { SERIF } from './seasonTheme';
 
 const glass: CSSProperties = {
@@ -19,6 +19,7 @@ const glass: CSSProperties = {
 };
 
 const ITEMS: { view: BedroomView; label: string; Icon: typeof Briefcase }[] = [
+  { view: 'about', label: 'About', Icon: User },
   { view: 'education', label: 'Education', Icon: GraduationCap },
   { view: 'experience', label: 'Experience', Icon: Briefcase },
   { view: 'skills', label: 'Skills', Icon: Terminal },
@@ -69,7 +70,7 @@ export function RoomMenu() {
               borderRadius: 999,
               height: column ? 42 : 40,
               width: labels ? undefined : column ? 42 : 40,
-              padding: labels ? '0 16px' : 0,
+              padding: labels ? '0 13px' : 0,
               fontSize: 13,
               letterSpacing: 0.3,
               background: on ? 'var(--s-accent)' : glass.background,
@@ -472,6 +473,40 @@ export function ContactCard({ narrow }: { narrow: boolean }) {
       </div>
       <div style={{ ...chipLabel, opacity: 0.6, margin: '20px 0 10px' }}>Or send a message</div>
       <MessageForm />
+    </Card>
+  );
+}
+
+export function AboutCard({ narrow }: { narrow: boolean }) {
+  return (
+    <Card narrow={narrow} tall Icon={User} kicker="Profile" title="About" summary={ABOUT.tagline}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+        <figure style={{ margin: 0, width: narrow ? 96 : 118, flexShrink: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ABOUT.portrait}
+            alt="Portrait of Kruti Agrawal"
+            draggable={false}
+            style={{ display: 'block', width: '100%', aspectRatio: '1023 / 1537', objectFit: 'cover', borderRadius: 12, border: '1px solid var(--s-border)', boxShadow: '0 8px 22px rgba(0,0,0,0.28)' }}
+          />
+          <figcaption style={{ marginTop: 6, fontSize: 10.5, letterSpacing: 1, opacity: 0.6 }}>{ABOUT.caption}</figcaption>
+        </figure>
+        <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+          {ABOUT.facts.map(([label, value]) => (
+            <div key={label}>
+              <dt style={{ ...chipLabel, fontSize: 10, color: 'var(--s-accent)' }}>{label}</dt>
+              <dd style={{ margin: '2px 0 0' }}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 18 }}>
+        {ABOUT.paragraphs.map((text, i) => (
+          <p key={i} style={{ margin: 0, opacity: 0.92 }}>
+            {text}
+          </p>
+        ))}
+      </div>
     </Card>
   );
 }

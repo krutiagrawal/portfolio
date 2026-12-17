@@ -1,17 +1,4 @@
-const PROJECTS = [
-  {
-    name: 'Stock Price Prediction Application',
-    tech: 'Python, TensorFlow, GCN & LSTM, API Integration, Scikit-learn, Streamlit',
-  },
-  {
-    name: 'LLM Chatbot',
-    tech: 'Python, Hugging Face, Streamlit, Prompt Engineering, Tokenization, RAG, Model Fine-Tuning',
-  },
-  {
-    name: 'Music Recommendation System',
-    tech: 'Python, TensorFlow, Neural Networks, Collaborative & Content-Based Filtering, Cosine Similarity',
-  },
-];
+import { OTHER_PROJECTS as PROJECTS } from '@/data/profile';
 
 export function OtherProjects() {
   return (

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { PROJECTS } from '@/data/projects';
 import { useBedroom } from '@/state/bedroomStore';
+import { OTHER_PROJECTS } from '@/data/profile';
 
 export const SCREEN_PX_W = 1280;
 export const SCREEN_PX_H = 800;
@@ -30,6 +31,8 @@ export function ProjectsScreen() {
   const [tab, setTab] = useState<'screens' | 'video'>('screens');
   const [zoom, setZoom] = useState(false);
   const [chapter, setChapter] = useState(0);
+  // the "+ More" tab: the smaller projects, listed in place of the story and device
+  const [more, setMore] = useState(false);
   const p = PROJECTS[sel];
   const accent = ACCENTS[sel % ACCENTS.length];
   const phone = p.frame === 'phone';
@@ -38,6 +41,7 @@ export function ProjectsScreen() {
   const videoSrc = chapters[Math.min(chapter, chapters.length - 1)]?.src;
 
   const pick = (i: number) => {
+    setMore(false);
     setSel(i);
     setShot(0);
     setTab('screens');
@@ -101,7 +105,7 @@ export function ProjectsScreen() {
         </button>
         <div className="ps-scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', maxWidth: 680 }}>
           {PROJECTS.map((pr, i) => {
-            const on = i === sel;
+            const on = i === sel && !more;
             const a = ACCENTS[i % ACCENTS.length];
             return (
               <button
@@ -123,10 +127,47 @@ export function ProjectsScreen() {
               </button>
             );
           })}
+          <button
+            className="ps-tab"
+            onClick={() => setMore(true)}
+            style={{
+              whiteSpace: 'nowrap',
+              padding: '10px 18px',
+              borderRadius: 99,
+              fontSize: 14,
+              border: `1px solid ${more ? '#FFB347' : 'rgba(255,255,255,0.14)'}`,
+              background: more ? '#FFB34726' : 'rgba(255,255,255,0.04)',
+              color: more ? '#fff' : 'rgba(230,238,248,0.7)',
+            }}
+          >
+            <span style={{ color: '#FFB347', marginRight: 8 }}>+</span>
+            More
+          </button>
         </div>
       </div>
 
       {/* body */}
+      {more && (
+        <div className="ps-scroll" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', padding: '34px 44px', animation: 'ps-slide 500ms ease-out both' }}>
+          <div style={{ fontSize: 14, letterSpacing: 4, color: '#FFB347' }}>IN BRIEF</div>
+          <div style={{ fontSize: 44, lineHeight: 1.05, fontWeight: 800, margin: '12px 0 26px', color: '#fff', letterSpacing: -1.5, fontFamily: 'var(--font-sans), system-ui, sans-serif' }}>More projects</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+            {OTHER_PROJECTS.map((o) => (
+              <div key={o.name} style={{ padding: '20px 22px', borderRadius: 16, borderLeft: '3px solid #FFB347', background: 'rgba(255,255,255,0.05)' }}>
+                <div style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.2, color: '#fff', fontFamily: 'var(--font-sans), system-ui, sans-serif' }}>{o.name}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 14 }}>
+                  {o.tech.split(', ').map((t) => (
+                    <span key={t} style={{ fontSize: 12.5, padding: '4px 10px', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.22)', color: '#FFB347' }}>
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {!more && (
       <div key={p.id} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', gap: 34, padding: '30px 38px 26px', animation: 'ps-slide 500ms ease-out both' }}>
         {/* story */}
         <div style={{ width: 400, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
@@ -258,6 +299,7 @@ export function ProjectsScreen() {
           )}
         </div>
       </div>
+      )}
       {zoom && tab === 'screens' && (
         <div
           onClick={() => setZoom(false)}

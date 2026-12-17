@@ -23,7 +23,7 @@ export function panelLayout(w: number, h: number): PanelLayout {
   const sheet = w < 700 || (h > w * 1.15 && w < 1100);
   return {
     sheet,
-    menu: sheet ? 'column' : w >= 1200 ? 'full' : 'icons',
+    menu: sheet ? 'column' : w >= 1480 ? 'full' : 'icons',
     panelW: Math.round(Math.min(440, Math.max(320, w * 0.36))),
     top: 76,
     // the season dock is hidden under the info cards on small screens, so they can run to the bottom

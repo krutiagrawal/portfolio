@@ -9,7 +9,8 @@ import { useQuality } from '@/state/qualityStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
 import { SkillsTerminal } from '@/experience/bedroom/SkillsTerminal';
-import { BackButton, ContactCard, EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
+import { AboutCard, BackButton, ContactCard, EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
+import { ABOUT } from '@/data/profile';
 import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
@@ -111,7 +112,7 @@ export function BedroomHud() {
     <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
       <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' || view === 'education' || (layout.dense && view !== 'room' && view !== 'certificate') ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
         <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
-        <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
+        <div style={{ fontSize: 11, opacity: 0.65, marginTop: 4, maxWidth: 230, lineHeight: 1.4 }}>{ABOUT.tagline}</div>
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
         {/* A way out for visitors who just want the content: a plain link, not client navigation, so the WebGL scene is torn down cleanly. */}
         <a
@@ -190,12 +191,13 @@ export function BedroomHud() {
         </div>
       )}
 
-      {(view === 'room' || view === 'education' || view === 'experience' || view === 'contact') && <RoomMenu />}
+      {(view === 'room' || view === 'education' || view === 'experience' || view === 'contact' || view === 'about') && <RoomMenu />}
       {view === 'education' && <EducationCard narrow={sheet} />}
       {view === 'experience' && <ExperienceCard narrow={sheet} />}
       {view === 'contact' && <ContactCard narrow={sheet} />}
+      {view === 'about' && <AboutCard narrow={sheet} />}
 
-      {(view === 'education' || view === 'experience' || view === 'contact' || ((view === 'laptop' || view === 'skills') && !compact)) && <BackButton touch={touch} />}
+      {(view === 'education' || view === 'experience' || view === 'contact' || view === 'about' || ((view === 'laptop' || view === 'skills') && !compact)) && <BackButton touch={touch} />}
 
       {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} onSkills={() => setView('skills')} />}
       {view === 'skills' && compact && showMobileProjects && <SkillsTerminal variant="full" onClose={() => setView('room')} />}

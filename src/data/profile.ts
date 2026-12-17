@@ -22,6 +22,33 @@ export type SkillCluster = {
   items: string[];
 };
 
+/** The About section: shown on the simple page and in the room's About card. */
+export const ABOUT = {
+  tagline: 'AI Developer · Machine Learning & Applied Systems',
+  portrait: '/about-portrait.jpg',
+  caption: 'Kruti Agrawal, Pune',
+  paragraphs: [
+    'Building intelligent systems is what gets me up in the morning. I’m an AI developer based in Pune with hands-on experience across machine learning, data preprocessing, and model optimization, working primarily in Python, SQL, and today’s leading AI frameworks.',
+    'The path here wasn’t a straight line: I started out as a developer at Midfin Systems, moved into ML workflows and automation as an AI intern at Corizo, and now work as an AI Engineer at Synthesys Solutions, building everything from RAG chatbots to a multi-tenant CRM real teams use daily. Somewhere in between I picked up a Master’s in Computer Applications from SRM Institute of Science and Technology, graduating on a merit scholarship.',
+    'Outside client work, I’m the founder of ARTH, a platform built to make tree-planting simple and trackable, and I’ve built FactoryShield, an ERP dashboard that helps a third-party inspection company certify construction machinery to government standards. I care less about impressive demos and more about systems that hold up in the real world, and when I’m away from the keyboard, I’m usually reading, which probably says more about my bookshelf than anything else here.',
+  ],
+  facts: [
+    ['Based', 'Pune, India'],
+    ['Focus', 'AI Systems & Applied ML'],
+    ['Currently', 'AI Engineer, Synthesys Solutions'],
+    ['Founder', 'ARTH'],
+    ['Education', 'MCA, SRM Institute · 9.74 CGPA'],
+    ['Building since', '2022'],
+  ],
+} as const;
+
+/** "In brief": the smaller projects, listed under the main ones. */
+export const OTHER_PROJECTS = [
+  { name: 'Stock Price Prediction Application', tech: 'Python, TensorFlow, GCN & LSTM, API Integration, Scikit-learn, Streamlit' },
+  { name: 'LLM Chatbot', tech: 'Python, Hugging Face, Streamlit, Prompt Engineering, Tokenization, RAG, Model Fine-Tuning' },
+  { name: 'Music Recommendation System', tech: 'Python, TensorFlow, Neural Networks, Collaborative & Content-Based Filtering, Cosine Similarity' },
+] as const;
+
 /** Where to reach me. `value` is the text shown; `href` is where it goes. */
 export const CONTACT = {
   email: { label: 'Email', value: 'krutia85@gmail.com', href: 'mailto:krutia85@gmail.com' },

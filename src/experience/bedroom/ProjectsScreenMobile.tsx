@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { PROJECTS } from '@/data/projects';
+import { OTHER_PROJECTS } from '@/data/profile';
 
 const ACCENTS = ['#5CC8FF', '#7BE3A6', '#FFB347', '#C79BFF', '#FF8FA3'];
 const MONO = 'var(--font-mono), ui-monospace, monospace';
@@ -128,6 +129,16 @@ export function ProjectsScreenMobile({ onClose, onSkills }: { onClose: () => voi
                 </button>
               );
             })}
+          </div>
+
+          <div style={{ margin: '26px 0 10px', fontSize: 11, letterSpacing: 2.5, opacity: 0.55 }}>IN BRIEF · MORE PROJECTS</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {OTHER_PROJECTS.map((o) => (
+              <div key={o.name} style={{ padding: '12px 14px', borderRadius: 14, borderLeft: '3px solid rgba(255,179,71,0.6)', background: 'rgba(255,255,255,0.04)' }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: '#fff', fontFamily: SANS }}>{o.name}</div>
+                <div style={{ marginTop: 5, fontSize: 12, lineHeight: 1.5, color: '#FFB347', opacity: 0.9 }}>{o.tech}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
