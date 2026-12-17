@@ -133,9 +133,9 @@ export function ProjectsScreen() {
           </div>
           <div className="ps-scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', fontSize: 16, lineHeight: 1.7, color: 'rgba(230,238,248,0.82)' }}>
             {p.description}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 18 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: p.tech.length > 10 ? 6 : 8, marginTop: 18 }}>
               {p.tech.map((t) => (
-                <span key={t} style={{ fontSize: 13, padding: '6px 12px', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.22)', color: '#FFB347' }}>
+                <span key={t} style={{ fontSize: p.tech.length > 10 ? 12 : 13, padding: p.tech.length > 10 ? '4px 10px' : '6px 12px', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.22)', color: '#FFB347' }}>
                   {t}
                 </span>
               ))}
@@ -173,7 +173,7 @@ export function ProjectsScreen() {
             {tab === 'screens' && n > 1 && arrow('‹', () => setShot((shot + n - 1) % n))}
             <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {phone ? (
-                <div style={{ height: '100%', aspectRatio: '9 / 18', maxHeight: 470, borderRadius: 38, padding: 10, background: '#0c0f14', border: '2px solid rgba(255,255,255,0.18)', boxShadow: `0 30px 80px ${accent}33, 0 0 0 6px rgba(255,255,255,0.03)`, animation: 'ps-float 6s ease-in-out infinite' }}>
+                <div style={{ height: '100%', aspectRatio: '9 / 19.5', maxHeight: 480, borderRadius: 38, padding: 10, background: '#0c0f14', border: '2px solid rgba(255,255,255,0.18)', boxShadow: `0 30px 80px ${accent}33, 0 0 0 6px rgba(255,255,255,0.03)`, animation: 'ps-float 6s ease-in-out infinite' }}>
                   <div style={{ width: '100%', height: '100%', borderRadius: 29, overflow: 'hidden', background: '#f4e9dc' }}>
                     {tab === 'video' && videoSrc ? (
                       <video key={videoSrc} src={videoSrc} autoPlay muted loop={chapters.length === 1} playsInline controls preload="auto" onEnded={() => setChapter((c) => (c + 1 < chapters.length ? c + 1 : c))} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -234,13 +234,13 @@ export function ProjectsScreen() {
           )}
 
           {tab === 'screens' && n > 1 && (
-            <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: n > 6 ? 8 : 10, maxWidth: '100%', marginTop: 16 }}>
               {p.images.map((src, i) => (
                 <button
                   key={src}
                   className="ps-btn"
                   onClick={() => setShot(i)}
-                  style={{ width: 70, height: 46, padding: 0, overflow: 'hidden', borderRadius: 9, border: `2px solid ${i === shot ? accent : 'rgba(255,255,255,0.14)'}`, opacity: i === shot ? 1 : 0.55, background: '#f4e9dc' }}
+                  style={{ width: n > 6 ? 52 : 70, height: n > 6 ? 34 : 46, padding: 0, overflow: 'hidden', borderRadius: 9, border: `2px solid ${i === shot ? accent : 'rgba(255,255,255,0.14)'}`, opacity: i === shot ? 1 : 0.55, background: '#f4e9dc' }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />

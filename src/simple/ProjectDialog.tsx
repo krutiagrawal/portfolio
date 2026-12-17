@@ -210,13 +210,19 @@ export function ProjectDialog({
               >
                 {project.video ? (
                   <div className="flex justify-center py-2">
-                    <PhoneFrame className="w-[220px] sm:w-[250px]">
+                    <Frame className={project.frame === 'phone' ? 'w-[220px] sm:w-[250px]' : 'w-full'}>
                       {/* Portrait mobile-screen recording, shown at its own
                           screen-shaped frame instead of a forced 16:9 box —
                           object-contain against the bezel's own brown so
                           there's no stray black letterboxing. */}
-                      <video controls src={project.video} className="aspect-[9/19.5] w-full bg-brown object-contain" />
-                    </PhoneFrame>
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        src={project.video}
+                        className={`w-full bg-brown object-contain ${project.frame === 'phone' ? 'aspect-[9/19.5]' : 'aspect-[16/10]'}`}
+                      />
+                    </Frame>
                   </div>
                 ) : (
                   <ComingSoonNote label="Walkthrough coming soon" />

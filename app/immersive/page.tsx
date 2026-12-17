@@ -16,5 +16,6 @@ export default function ImmersivePage() {
   // Hold on a black screen until we know the device (avoids a flash of the wrong UI).
   if (!device.ready) return <div className="fixed inset-0 bg-void" />;
   if (!device.capable) return <DesktopOnlyFallback />;
-  return <ExperienceRoot />;
+  // Phones skip the laptop / name-entry / portal intro and open the room directly.
+  return <ExperienceRoot skipIntro={device.touch} />;
 }

@@ -6,7 +6,7 @@ import { EffectComposer, Bloom, ChromaticAberration, Vignette } from '@react-thr
 import type { ChromaticAberrationEffect } from 'postprocessing';
 import { sceneAnim } from '@/state/sceneAnim';
 import { useExperience } from '@/state/experienceStore';
-import { IS_LOW_PERF } from '@/lib/perfTier';
+import { GFX } from '@/lib/perfTier';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
 
@@ -31,12 +31,12 @@ export function PostFX() {
   });
 
   return (
-    <EffectComposer multisampling={IS_LOW_PERF ? 0 : 4} stencilBuffer>
+    <EffectComposer multisampling={GFX.msaa} stencilBuffer>
       <Bloom
         intensity={inRoom ? bloom : 0.15}
         luminanceThreshold={inRoom ? 0.9 : 0.95}
         luminanceSmoothing={0.2}
-        mipmapBlur={!IS_LOW_PERF}
+        mipmapBlur={GFX.bloomMip}
       />
       {/* @react-three/postprocessing types this ref as `typeof ChromaticAberrationEffect`
           (the class) instead of an instance — a callback ref sidesteps the mismatch. */}

@@ -3,7 +3,7 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { IS_LOW_PERF } from '@/lib/perfTier';
+import { GFX } from '@/lib/perfTier';
 import { SEASONS } from '@/config/seasons';
 import { useSeason } from '@/state/seasonStore';
 import { seasonLive } from './seasonLive';
@@ -72,7 +72,7 @@ export function BedroomLights() {
         intensity={A.fillI}
         color={A.fill}
         castShadow
-        shadow-mapSize={IS_LOW_PERF ? [1024, 1024] : [2048, 2048]}
+        shadow-mapSize={[GFX.shadowMap, GFX.shadowMap]}
         shadow-camera-left={-6}
         shadow-camera-right={6}
         shadow-camera-top={6}
@@ -89,8 +89,8 @@ export function BedroomLights() {
         position={SUN_POS}
         intensity={A.sunI}
         color={A.sun}
-        castShadow={!IS_LOW_PERF}
-        shadow-mapSize={[2048, 2048]}
+        castShadow={GFX.sunShadow}
+        shadow-mapSize={[GFX.shadowMap, GFX.shadowMap]}
         shadow-camera-left={-7}
         shadow-camera-right={7}
         shadow-camera-top={7}

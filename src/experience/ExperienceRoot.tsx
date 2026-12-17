@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { PerformanceMonitor, useGLTF } from '@react-three/drei';
 import { ACESFilmicToneMapping, PCFSoftShadowMap } from 'three';
 import { Leva } from 'leva';
 import { Stage } from './Stage';
@@ -15,7 +15,7 @@ import { BedroomHud } from '@/ui/BedroomHud';
 import { MuteToggle } from '@/ui/MuteToggle';
 import { GesturePanel } from '@/ui/GesturePanel';
 import { SeasonVeil } from '@/ui/SeasonVeil';
-import { IS_LOW_PERF } from '@/lib/perfTier';
+import { GFX, IS_MOBILE } from '@/lib/perfTier';
 import { useExperience } from '@/state/experienceStore';
 import { sceneAnim } from '@/state/sceneAnim';
 
@@ -26,25 +26,36 @@ function SeasonVeilGate() {
   return inRoom ? <SeasonVeil /> : null;
 }
 
-/** The whole experience: the WebGL canvas plus every DOM overlay. */
-export function ExperienceRoot() {
+/**
+ * The whole experience: the WebGL canvas plus every DOM overlay.
+ * `skipIntro` (phones) drops the laptop / name-entry / portal cinematic and
+ * lands straight in the isometric room.
+ */
+export function ExperienceRoot({ skipIntro = false }: { skipIntro?: boolean }) {
   useSceneTimeline();
   // Dev shortcut: /immersive?room jumps straight to the bedroom.
   useEffect(() => {
-    if (DEV && new URLSearchParams(window.location.search).has('room')) {
+    const devJump = DEV && new URLSearchParams(window.location.search).has('room');
+    if (skipIntro || devJump) {
       sceneAnim.fade = 0;
       useExperience.getState().setPhase('S10_ROOM');
     }
-  }, []);
+  }, [skipIntro]);
   useAudioDirector();
+
+  // On phones the render scale is a fixed number we can step down if the frame
+  // rate sags (a static scale that suits one phone is too heavy for the next).
+  // Desktop keeps the plain range.
+  const [mobileDpr, setMobileDpr] = useState(() => Math.min(GFX.dprMax, window.devicePixelRatio || 1));
 
   return (
     <div className="fixed inset-0 bg-void">
       <Canvas
         shadows={{ type: PCFSoftShadowMap }}
-        dpr={IS_LOW_PERF ? 1 : [1, 1.75]}
+        dpr={IS_MOBILE ? mobileDpr : [1, GFX.dprMax]}
         gl={{
-          antialias: !IS_LOW_PERF,
+          // The composer's MSAA does the anti-aliasing; the canvas's own only matters without it.
+          antialias: GFX.tier === 'high',
           stencil: true, // the bedroom window is a stencil portal onto the backyard
           toneMapping: ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
@@ -52,6 +63,9 @@ export function ExperienceRoot() {
         }}
         camera={{ position: [0, DESK_HEIGHT + 0.4, 1.05], fov: 42, near: 0.01, far: 100 }}
       >
+        {IS_MOBILE && (
+          <PerformanceMonitor flipflops={3} onDecline={() => setMobileDpr((d) => Math.max(1, +(d - 0.5).toFixed(2)))} />
+        )}
         <Stage />
         <PostFX />
       </Canvas>
@@ -67,16 +81,20 @@ export function ExperienceRoot() {
   );
 }
 
-// Warm the loaders immediately so entering the scene is instant.
-useGLTF.preload('/models/electronics/laptop.glb');
-useGLTF.preload('/models/room/Adjustable%20Desk.glb');
-useGLTF.preload('/models/room/Chair.glb');
-useGLTF.preload('/models/props/Desk%20Lamp.glb');
-useGLTF.preload('/models/props/Book%20Stack.glb');
-useGLTF.preload('/models/props/open%20book.glb');
-useGLTF.preload('/models/props/Mug.glb');
-useGLTF.preload('/models/props/Pencil.glb');
-useGLTF.preload('/models/props/Plant%20Decor.glb');
-useGLTF.preload('/models/props/Earbuds.glb');
-useGLTF.preload('/models/props/Sticky%20notes.glb');
-useGLTF.preload('/models/props/Wall%20Corkboard.glb');
+// Warm the loaders immediately so entering the scene is instant. These are the
+// intro's laptop/desk models; the room doesn't use them, so phones (which skip
+// the intro) don't spend ~4 MB of mobile data on them.
+if (!IS_MOBILE) {
+  useGLTF.preload('/models/electronics/laptop.glb');
+  useGLTF.preload('/models/room/Adjustable%20Desk.glb');
+  useGLTF.preload('/models/room/Chair.glb');
+  useGLTF.preload('/models/props/Desk%20Lamp.glb');
+  useGLTF.preload('/models/props/Book%20Stack.glb');
+  useGLTF.preload('/models/props/open%20book.glb');
+  useGLTF.preload('/models/props/Mug.glb');
+  useGLTF.preload('/models/props/Pencil.glb');
+  useGLTF.preload('/models/props/Plant%20Decor.glb');
+  useGLTF.preload('/models/props/Earbuds.glb');
+  useGLTF.preload('/models/props/Sticky%20notes.glb');
+  useGLTF.preload('/models/props/Wall%20Corkboard.glb');
+}

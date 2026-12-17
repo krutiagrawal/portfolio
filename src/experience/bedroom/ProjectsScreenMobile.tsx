@@ -107,7 +107,7 @@ export function ProjectsScreenMobile({ onClose }: { onClose: () => void }) {
         )}
 
         <div style={{ borderRadius: 14, overflow: 'hidden', background: '#10161f', border: '1px solid rgba(255,255,255,0.14)', boxShadow: `0 20px 50px ${accent}26`, ...(phone ? { maxWidth: 240, margin: '0 auto' } : null) }}>
-          <div style={{ background: '#f4e9dc', aspectRatio: phone ? '9 / 16' : '16 / 10', position: 'relative' }}>
+          <div style={{ background: '#f4e9dc', aspectRatio: phone ? '9 / 19.5' : '16 / 10', position: 'relative' }}>
             {tab === 'video' && videoSrc ? (
               <video key={videoSrc} src={videoSrc} autoPlay muted loop={chapters.length === 1} playsInline controls preload="metadata" onEnded={() => setChapter((c) => (c + 1 < chapters.length ? c + 1 : c))} style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} />
             ) : (

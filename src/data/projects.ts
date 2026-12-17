@@ -7,7 +7,7 @@ export type Project = {
   year: string;
   description: string;
   tech: string[];
-  /** Screenshot/photo paths for the dialog's Images tab. Dummy wireframe mockups until real screenshots exist. */
+  /** Real screenshot paths for the dialog's Images tab and the laptop screen. */
   images: string[];
   /** Optional one-line caption per image (same order), shown over the screenshot on the laptop screen. */
   captions?: string[];
@@ -28,13 +28,50 @@ export const PROJECTS: Project[] = [
     year: '2025',
     description:
       'ARTH is a platform I founded to make tree-planting simple, personal, and trackable. Users can pledge to plant trees, log their plantings, and build a visible record of their environmental impact over time, turning a one-off good deed into an ongoing habit.',
-    tech: ['Tech stack coming soon'],
-    images: [
-      '/projects/arth-website-1.svg',
-      '/projects/arth-website-2.svg',
-      '/projects/arth-website-3.svg',
-      '/projects/arth-website-4.svg',
+    tech: [
+      'Next.js',
+      'React 19',
+      'Tailwind CSS',
+      'shadcn/ui + Radix',
+      'Framer Motion + GSAP',
+      'TanStack Query',
+      'React Hook Form + Zod',
+      'Recharts',
+      'Stripe',
+      'Prisma',
+      'Fastify',
+      'PostgreSQL',
+      'Google Gemini',
+      'Playwright',
+      'AWS Lightsail',
     ],
+    images: [
+      '/projects/arth/web/01-home-story.webp',
+      '/projects/arth/web/02-home-impact.webp',
+      '/projects/arth/web/03-forests-map.webp',
+      '/projects/arth/web/04-explore.webp',
+      '/projects/arth/web/05-explore-grid.webp',
+      '/projects/arth/web/06-how-it-works.webp',
+      '/projects/arth/web/07-dashboard.webp',
+      '/projects/arth/web/08-my-trees.webp',
+      '/projects/arth/web/09-achievements.webp',
+      '/projects/arth/web/10-streak-calendar.webp',
+      '/projects/arth/web/11-xp-history.webp',
+    ],
+    captions: [
+      'Home: "Leave more than footprints", the story starts above the soil',
+      'Home: scroll down into the ground, where a seed is waiting',
+      'Forests map: 77 forests across 36 states of India',
+      'Explore: search forests, trees, stories and species',
+      'Explore: browse forests and nurseries as a grid',
+      'How it works: five gentle steps from discovering to leaving a legacy',
+      'Dashboard: trees planted, XP, streak, CO₂ absorbed and daily missions',
+      'My trees: every tree you have planted, with its story and impact',
+      'Achievements: badges by rarity, with progress toward each',
+      'Streaks: current and best streak, plus a planting calendar',
+      'XP history: a log of every reward earned',
+    ],
+    video: '/projects/arth/web/walkthrough.mp4',
     frame: 'browser',
   },
   {
@@ -45,14 +82,41 @@ export const PROJECTS: Project[] = [
     year: '2025',
     description:
       'The native mobile companion to ARTH, bringing the same tree-pledging and tracking experience to phones, built so logging a new tree takes seconds, not a sit-down session.',
-    tech: ['Tech stack coming soon'],
-    images: [
-      '/projects/arth-mobile-1.svg',
-      '/projects/arth-mobile-2.svg',
-      '/projects/arth-mobile-3.svg',
-      '/projects/arth-mobile-4.svg',
+    tech: [
+      'React Native',
+      'Expo',
+      'TypeScript',
+      'NativeWind',
+      'Skia',
+      'Reanimated',
+      'MapLibre',
+      'TanStack Query',
+      'Stripe',
+      'Fastify',
+      'PostgreSQL + Prisma',
+      'Google Gemini',
+      'Sentry',
+      'EAS',
     ],
-    video: '/projects/arth-mobile-walkthrough.mp4',
+    images: [
+      '/projects/arth/mobile/01-home.webp',
+      '/projects/arth/mobile/02-home-daily.webp',
+      '/projects/arth/mobile/04-community-feed-posts.webp',
+      '/projects/arth/mobile/05-friends.webp',
+      '/projects/arth/mobile/06-quests.webp',
+      '/projects/arth/mobile/07-leaderboard.webp',
+      '/projects/arth/mobile/08-activity.webp',
+    ],
+    captions: [
+      'Home: your forest, streak, trees planted and CO₂ stored',
+      'Home: daily stories, your growing tree and forest level',
+      'Community: stories and posts from other planters',
+      'Friends: your squad, with levels and streaks',
+      'Quests: join challenges and earn XP',
+      'Leaderboard: top planters by trees planted',
+      'Activity: what your friends have been planting',
+    ],
+    video: '/projects/arth/mobile/walkthrough.mp4',
     frame: 'phone',
   },
   {
