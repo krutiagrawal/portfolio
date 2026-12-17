@@ -51,30 +51,32 @@ export function Stage() {
     if (physicalRef.current) physicalRef.current.visible = !pastPortal && sceneAnim.portalForm < 0.85;
   });
 
-  // Final phase: the isometric bedroom replaces the intro room + tunnel entirely.
-  const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+  // INTRO DISABLED: always the isometric bedroom. The original cinematic stage is kept below, commented out.
+  return <BedroomScene />;
 
-  if (inRoom) return <BedroomScene />;
+  // --- original cinematic stage (laptop / tunnel intro), commented out ---
+  // const inRoom = useExperience((s) => s.phase === 'S10_ROOM');
+  // if (inRoom) return <BedroomScene />;
 
-  return (
-    <>
-      <color attach="background" args={['#050505']} />
-      {/* Pulled back well past the room's actual walls (back wall z=-1.1,
-          side walls x=±2.9) — the previous near=2.6 range was fading those
-          walls to pure black regardless of how they were lit. */}
-      <fog attach="fog" args={['#0a0805', 9, 22]} />
-      <CameraRig />
+  // return (
+  //   <>
+  //     <color attach="background" args={['#050505']} />
+  //     {/* Pulled back well past the room's actual walls (back wall z=-1.1,
+  //         side walls x=±2.9) — the previous near=2.6 range was fading those
+  //         walls to pure black regardless of how they were lit. */}
+  //     <fog attach="fog" args={['#0a0805', 9, 22]} />
+  //     <CameraRig />
 
-      <Suspense fallback={null}>
-        <Lighting />
-        <group ref={physicalRef}>
-          <Room />
-          <Prop def={CORKBOARD} />
-          <CorkboardNotes />
-          <DeskSetup />
-        </group>
-        <PortalTunnel />
-      </Suspense>
-    </>
-  );
+  //     <Suspense fallback={null}>
+  //       <Lighting />
+  //       <group ref={physicalRef}>
+  //         <Room />
+  //         <Prop def={CORKBOARD} />
+  //         <CorkboardNotes />
+  //         <DeskSetup />
+  //       </group>
+  //       <PortalTunnel />
+  //     </Suspense>
+  //   </>
+  // );
 }

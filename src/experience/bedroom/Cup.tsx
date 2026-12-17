@@ -21,8 +21,8 @@ const COFFEE = '#4a2410';
 const G = 7.5; // a touch under real gravity so the fall reads on screen
 const SHARDS = 13;
 const DROPS = 56;
-const LINGER = 7.5; // seconds the mess stays before the cup comes back
-const FADE = 1.2;
+const LINGER = 4; // seconds the mess stays before the cup comes back
+const FADE = 0.8;
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const smooth = (a: number, b: number, x: number) => {
@@ -378,7 +378,7 @@ export function CupOnSaucer({
       }
     } else if (s.phase === 'spawn') {
       // a fresh cup pops back with a little overshoot
-      const k = Math.min(1, s.t / 0.5);
+      const k = Math.min(1, s.t / 0.4);
       inner.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.1 * (1 - k) - (1 - k) * (1 - k) * 0.999);
       if (k >= 1) {
         inner.scale.setScalar(1);

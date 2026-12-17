@@ -51,7 +51,10 @@ interface ExperienceState {
 const phaseIndex = (phase: Phase) => PHASES.indexOf(phase);
 
 export const useExperience = create<ExperienceState>((set, get) => ({
-  phase: 'S1_FADEIN',
+  // INTRO DISABLED (low-spec PCs lagged on the laptop zoom / portal tunnel): land straight in the room.
+  // To restore the cinematic, set this back to 'S1_FADEIN' (and the same in reset() below).
+  // phase: 'S1_FADEIN',
+  phase: 'S10_ROOM',
   audioEnabled: true,
   muted: false,
   audioUnlocked: true,
@@ -67,5 +70,6 @@ export const useExperience = create<ExperienceState>((set, get) => ({
   setTyped: (value) => set({ typed: value }),
 
   reset: () =>
-    set({ phase: 'S1_FADEIN', typed: '', audioEnabled: true, muted: false, audioUnlocked: true }),
+    // set({ phase: 'S1_FADEIN', typed: '', audioEnabled: true, muted: false, audioUnlocked: true }),
+    set({ phase: 'S10_ROOM', typed: '', audioEnabled: true, muted: false, audioUnlocked: true }),
 }));
