@@ -214,7 +214,35 @@ export function ScrollReveal() {
       ScrollTrigger.refresh();
     });
 
+    // Every pin (the hero, projects, skills, certificates) is placed by a scroll offset measured when it was
+    // created. If anything above it changes height afterwards (an image arriving late, a web font swapping in,
+    // a section re-wrapping), those offsets go stale: the pin engages too early and a pinned section such as
+    // Skills slides over the section above it (Education) instead of waiting for it to scroll away. 'resize'
+    // alone never fires for that, so watch the page's own height and re-measure when it moves. Debounced, and
+    // skipped when the height is unchanged, so the pins' own spacers (which also change the height, once) can't
+    // set off a loop.
+    let lastHeight = contentEl?.offsetHeight ?? 0;
+    let resyncTimer: number | undefined;
+    const resync = () => {
+      window.clearTimeout(resyncTimer);
+      resyncTimer = window.setTimeout(() => {
+        const h = contentEl?.offsetHeight ?? 0;
+        if (Math.abs(h - lastHeight) < 2) return;
+        ScrollTrigger.refresh();
+        lastHeight = contentEl?.offsetHeight ?? h;
+      }, 150);
+    };
+    const resizeObserver = contentEl && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resync) : null;
+    if (contentEl) resizeObserver?.observe(contentEl);
+    document.addEventListener('load', resync, true); // images and other resources finishing, anywhere on the page
+    window.addEventListener('load', resync);
+    document.fonts?.ready.then(resync).catch(() => {});
+
     return () => {
+      window.clearTimeout(resyncTimer);
+      resizeObserver?.disconnect();
+      document.removeEventListener('load', resync, true);
+      window.removeEventListener('load', resync);
       ctx.revert();
       if (tickerFn) gsap.ticker.remove(tickerFn);
       lenis?.destroy();
