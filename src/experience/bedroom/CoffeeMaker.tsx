@@ -25,11 +25,14 @@ export function CoffeeMaker({ pos = [0, 0, 0], rotY = 0, scale = 1 }: { pos?: [n
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    // brewing cycle: 40 s fill, then a short pause as it "restarts"
-    const cyc = (t % 46) / 40;
-    const fill = Math.min(1, cyc);
-    const level = 0.12 + fill * 0.78;
-    const brewing = cyc < 1;
+    // brewing cycle: 40 s fill, a 2 s hold, then the carafe is poured out over 4 s
+    // before the next brew starts. (It used to snap from full to near-empty in one
+    // frame, which read as a glitch.)
+    const c = t % 46;
+    const fill = Math.min(1, c / 40);
+    const d = Math.min(1, Math.max(0, (c - 42) / 4));
+    const level = 0.12 + fill * 0.78 - d * d * (3 - 2 * d) * 0.78;
+    const brewing = c < 40;
     if (liquid.current) {
       const h = CARAFE_H * 0.86 * level;
       liquid.current.scale.y = Math.max(0.001, h);

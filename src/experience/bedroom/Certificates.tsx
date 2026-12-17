@@ -8,6 +8,7 @@ import { CERTS } from '@/data/certificates';
 import { useBedroom } from '@/state/bedroomStore';
 import { Box } from './parts';
 import { ROOM } from './Shell';
+import { TapHint } from './TapHint';
 
 const W = 0.64;
 const H_ = 0.49;
@@ -57,9 +58,12 @@ function Frame({ index, x, y }: { index: number; x: number; y: number }) {
         e.stopPropagation();
         setHover(null);
         document.body.style.cursor = '';
+        useBedroom.getState().markSeen('certs');
         openCert(index);
       }}
     >
+      {/* one marker on the middle frame is enough to say "these are tappable" */}
+      {index === 1 && <TapHint id="certs" position={[0, 0, 0.12]} px={36} />}
       <Box size={[W + 0.08, H_ + 0.08, 0.035]} color="#2a2420" rough={0.5} />
       <Box size={[W + 0.03, H_ + 0.03, 0.036]} color="#efe9df" cast={false} />
       <mesh position={[0, 0, 0.02]}>

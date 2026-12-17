@@ -1,0 +1,54 @@
+# Deploys to the Lightsail server on every push to main.
+#
+# One-time setup (repo Settings > Secrets and variables > Actions > New secret):
+#   DEPLOY_HOST     13.201.140.41
+#   DEPLOY_USER     portfolioapp
+#   DEPLOY_SSH_KEY  the PRIVATE half of a key whose public half is in
+#                   /home/portfolioapp/.ssh/authorized_keys on the server
+#
+# The job typechecks first, then runs scripts/deploy.sh on the server over SSH
+# (pull, build with automatic rollback, pm2 restart, health check).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a second push waits for the first to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  deploy:
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key (public information), so a man-in-the-middle can't
+          # impersonate the server on first connect.
+          echo "13.201.140.41 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbGnEj6Kqf7Krx9i64KxmzPQaKVoZNZvZ26iGej1JyK" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'bash -l -s' < scripts/deploy.sh

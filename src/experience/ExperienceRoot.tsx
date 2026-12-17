@@ -11,6 +11,7 @@ import { useAudioDirector } from '@/audio/useAudioDirector';
 import { useSceneTimeline } from './rig/useSceneTimeline';
 import { DESK_HEIGHT } from '@/config/scene.config';
 import { FadeOverlay } from '@/ui/FadeOverlay';
+import { LoadingVeil } from '@/ui/LoadingVeil';
 import { BedroomHud } from '@/ui/BedroomHud';
 import { MuteToggle } from '@/ui/MuteToggle';
 import { GesturePanel } from '@/ui/GesturePanel';
@@ -70,6 +71,7 @@ export function ExperienceRoot({ skipIntro = false }: { skipIntro?: boolean }) {
         <PostFX />
       </Canvas>
 
+      <LoadingVeil />
       <FadeOverlay />
       <BedroomHud />
       <MuteToggle />

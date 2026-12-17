@@ -10,6 +10,7 @@ import { Prop } from './Prop';
 import { useBedroom } from '@/state/bedroomStore';
 import { RecordPlayer } from './RecordPlayer';
 import { CoffeeMaker } from './CoffeeMaker';
+import { CupOnSaucer } from './Cup';
 import { makeFurTexture } from './extraTextures';
 
 const H = ROOM.half;
@@ -317,15 +318,8 @@ function AntiqueTable() {
 
       {/* coffee maker, brewing */}
       <CoffeeMaker pos={[0.02, top + 0.026, 0.5]} scale={2.1} />
-      {/* a cup waiting */}
-      <group position={[0.22, top + 0.026, 0.88]} scale={1.5}>
-        <Cyl r={0.034} rTop={0.04} h={0.07} pos={[0, 0.035, 0]} color="#f6efe3" rough={0.3} />
-        {/* The mug is a solid cylinder topping out at y=0.07, so the coffee surface must sit
-            above that: centred at 0.068 its top face was coplanar with the rim and z-fought
-            (flickered brown/cream as the camera moved). 0.0715 puts it a clear 3.5mm proud. */}
-        <Cyl r={0.034} h={0.004} pos={[0, 0.0715, 0]} color="#4a2410" rough={0.3} />
-        <Cyl r={0.06} h={0.008} pos={[0, 0.004, 0]} color="#f6efe3" rough={0.3} />
-      </group>
+      {/* a cup waiting: click it and it goes over the edge (the open floor is +x) */}
+      <CupOnSaucer pos={[0.2, top + 0.026, 0.8]} edgeX={0.2} floorY={-(top + 0.026)} />
     </group>
   );
 }

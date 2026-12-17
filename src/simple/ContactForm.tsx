@@ -11,8 +11,12 @@ export function ContactForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  // Honeypot: hidden from people, irresistible to form-filling bots (see the API route).
+  const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [error, setError] = useState<string | null>(null);
+  // 503 = the server has no mail credentials; point the visitor at a working route instead of a dead end.
+  const [offerEmail, setOfferEmail] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,11 +27,12 @@ export function ContactForm() {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
+        body: JSON.stringify({ name, email, message, website }),
       });
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        setOfferEmail(res.status === 503);
         setError(data.error ?? 'Something went wrong. Please try again.');
         setStatus('error');
         return;
@@ -114,7 +119,24 @@ export function ContactForm() {
         />
       </div>
 
-      {error && <p className="font-serif text-sm text-rust">{error}</p>}
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
+        <label htmlFor="contact-website">Leave this empty</label>
+        <input id="contact-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      </div>
+
+      {error && (
+        <p className="font-serif text-sm text-rust">
+          {error}
+          {offerEmail && (
+            <>
+              {' '}
+              <a href="mailto:krutia85@gmail.com" className="underline underline-offset-4">
+                krutia85@gmail.com
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       <button
         type="submit"

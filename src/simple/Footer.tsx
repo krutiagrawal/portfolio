@@ -62,6 +62,12 @@ export function Footer() {
         <p className="font-rajdhani text-[0.65rem] uppercase tracking-[0.3em] text-brown/40 dark:text-beige/40">
           Vol. I &middot; No. 01 &middot; Pune Edition &middot; Printed {new Date().getFullYear()}
         </p>
+        <a
+          href="/immersive"
+          className="mt-1 font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-rust transition-colors duration-300 hover:text-brown dark:hover:text-beige"
+        >
+          Prefer the 3D room? Step inside &rarr;
+        </a>
       </div>
     </footer>
   );

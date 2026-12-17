@@ -98,6 +98,24 @@ export function BedroomHud() {
         <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
         <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
+        {/* A way out for visitors who just want the content: a plain link, not client navigation, so the WebGL scene is torn down cleanly. */}
+        <a
+          href="/simple"
+          style={{
+            display: 'inline-block',
+            marginTop: 6,
+            padding: '8px 0',
+            fontSize: 12,
+            letterSpacing: 1,
+            color: 'var(--s-ink)',
+            opacity: 0.75,
+            textDecoration: 'underline',
+            textUnderlineOffset: 4,
+            pointerEvents: view === 'room' ? 'auto' : 'none',
+          }}
+        >
+          Simple version →
+        </a>
       </div>
 
       {/* No hover on a touchscreen, and the bottom edge belongs to the season dock there. */}

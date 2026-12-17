@@ -98,6 +98,13 @@ export function TopNav() {
             {item.label}
           </a>
         ))}
+        {/* the other half of the portfolio: a plain link (full navigation) into the WebGL room */}
+        <a
+          href="/immersive"
+          className="flex-shrink-0 rounded-full border border-rust/40 px-2.5 py-0.5 font-semibold text-rust transition-colors duration-300 hover:bg-rust hover:text-beige sm:py-1"
+        >
+          3D Room
+        </a>
       </nav>
 
       <span className="absolute right-4 top-1/2 -translate-y-1/2 flex-shrink-0 sm:static sm:translate-y-0 sm:justify-self-end">

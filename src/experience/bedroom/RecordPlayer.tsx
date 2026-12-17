@@ -8,6 +8,7 @@ import { useBedroom } from '@/state/bedroomStore';
 import { audioEngine } from '@/audio/audioEngine';
 import { Box, Cyl, C } from './parts';
 import { makeVinylTexture } from './extraTextures';
+import { TapHint } from './TapHint';
 
 const TEAL = '#35a39b';
 const TEAL_DARK = '#27807a';
@@ -158,9 +159,11 @@ export function RecordPlayer({ pos = [0, 0, 0], rotY = 0, scale = 1 }: { pos?: [
         if (view !== 'room') return;
         e.stopPropagation();
         toggle();
+        useBedroom.getState().markSeen('record');
         setHover(null);
       }}
     >
+      <TapHint id="record" position={[-0.1, 0.55, 0]} px={36} />
       {/* invisible, generous hit volume covering case + open lid */}
       <mesh position={[-0.1, 0.3, 0]} visible={false}>
         <boxGeometry args={[0.7, 0.7, 0.62]} />

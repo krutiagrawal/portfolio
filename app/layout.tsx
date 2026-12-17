@@ -15,8 +15,25 @@ const sans = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://krutiagrawal.dev'),
   title: 'Kruti Agrawal',
-  description: 'An interactive cinematic experience.',
+  description:
+    'Kruti Agrawal, AI developer in Pune. Step into an interactive 3D room, or read the portfolio: projects, experience and skills.',
+  openGraph: {
+    type: 'website',
+    siteName: 'Kruti Agrawal',
+    title: 'Kruti Agrawal | AI Developer',
+    description: 'Step into an interactive 3D room, or just read the work.',
+    url: '/',
+    locale: 'en_IN',
+    images: [{ url: 'https://krutiagrawal.dev/og.jpg', width: 1200, height: 630, alt: 'An isometric 3D bedroom: the portfolio of Kruti Agrawal' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Kruti Agrawal | AI Developer',
+    description: 'Step into an interactive 3D room, or just read the work.',
+    images: ['https://krutiagrawal.dev/og.jpg'],
+  },
 };
 
 export const viewport: Viewport = {
