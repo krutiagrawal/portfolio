@@ -772,7 +772,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
               clears it there — see --icon-heading-pad below — but is zeroed
               out below sm since there's no overlap to clear). */}
           <div
-            className="relative order-1 h-full w-12 flex-shrink-0 overflow-hidden [--icon-heading-pad:0px] [--icon-max:2.25rem] [container-type:size] md:w-20 md:[--icon-max:3.25rem] lg:absolute lg:inset-y-0 lg:left-0 lg:order-none lg:h-auto lg:w-[46%] lg:[container-type:normal] xl:w-2/3 lg:[--icon-heading-pad:var(--skills-heading-h,0px)]"
+            className="relative order-1 h-full w-12 flex-shrink-0 overflow-hidden [--icon-heading-pad:0px] [--icon-max:1.9rem] [container-type:size] md:w-20 md:[--icon-max:2.75rem] lg:absolute lg:inset-y-0 lg:left-0 lg:order-none lg:h-auto lg:w-[46%] lg:[container-type:normal] xl:w-2/3 lg:[--icon-heading-pad:var(--skills-heading-h,0px)]"
             style={{ paddingTop: 'var(--icon-heading-pad)' }}
           >
             {clusters.map((cluster, i) => {
@@ -788,7 +788,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                   // content-center packs a short grid's rows at the vertical
                   // center of this box instead of stretching them across its
                   // full height.
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 lg:grid lg:grid-cols-3 lg:content-center lg:place-items-center lg:gap-x-6 lg:gap-y-10 lg:px-8 xl:grid-cols-4 xl:gap-x-8 xl:gap-y-14 xl:px-12"
+                  className="absolute inset-0 flex flex-col items-center justify-evenly gap-2 lg:grid lg:grid-cols-3 lg:content-center lg:place-items-center lg:gap-x-6 lg:gap-y-10 lg:px-8 xl:grid-cols-4 xl:gap-x-8 xl:gap-y-14 xl:px-12"
                   style={{ opacity: i === activeIndex ? 1 : 0 }}
                   aria-hidden={i !== activeIndex}
                 >
@@ -797,7 +797,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                       key={item}
                       aria-label={item}
                       className="size-[var(--icon-px)] flex-shrink-0 text-rust dark:text-rust-light lg:h-16 lg:w-16 xl:h-20 xl:w-20"
-                      style={{ ['--icon-px' as string]: `min(var(--icon-max), calc((100cqh - ${(logos.length - 1) * 6}px) / ${logos.length}))` }}
+                      style={{ ['--icon-px' as string]: `min(var(--icon-max), calc((100cqh - ${(logos.length - 1) * 8}px) / ${logos.length}))` }}
                     />
                   ))}
                 </div>

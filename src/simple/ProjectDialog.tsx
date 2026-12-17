@@ -45,9 +45,9 @@ export function ProjectDialog({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    closeButtonRef.current?.focus();
+    closeButtonRef.current?.focus({ preventScroll: true });
     return () => {
-      returnFocusTo?.focus();
+      returnFocusTo?.focus({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -80,11 +80,11 @@ export function ProjectDialog({
 
   const Frame = project.frame === 'phone' ? PhoneFrame : BrowserFrame;
   const heroImage = project.images[0];
-  const heroWidthClass = project.frame === 'phone' ? 'w-[120px] sm:w-[140px]' : 'w-[190px] sm:w-[220px]';
+  const heroWidthClass = project.frame === 'phone' ? 'w-[92px] sm:w-[140px]' : 'w-[170px] sm:w-[220px]';
 
   return createPortal(
     <div
-      className="dialog-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-brown/80 p-4 backdrop-blur-sm sm:p-8"
+      className="dialog-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-brown/80 backdrop-blur-sm sm:items-center sm:p-8"
       onClick={onClose}
     >
       <div
@@ -93,22 +93,22 @@ export function ProjectDialog({
         aria-modal="true"
         aria-labelledby="project-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        className="dialog-panel-in relative flex max-h-[88svh] w-full max-w-3xl flex-col border border-rust/40 bg-beige shadow-[0_40px_100px_-20px_rgba(36,26,18,0.6)] dark:bg-brown"
+        className="dialog-panel-in relative flex max-h-[90svh] w-full max-w-3xl flex-col border-t border-rust/40 bg-beige shadow-[0_40px_100px_-20px_rgba(36,26,18,0.6)] dark:bg-brown sm:max-h-[88svh] sm:border"
       >
         <button
           ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center border border-rust/30 font-display text-lg leading-none text-brown/50 transition-colors hover:border-rust hover:bg-rust hover:text-beige dark:text-beige/50"
+          className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center border border-rust/30 bg-beige/90 font-display text-xl leading-none dark:bg-brown/90 sm:right-4 sm:top-4 sm:h-8 sm:w-8 sm:bg-transparent sm:text-lg dark:sm:bg-transparent text-brown/50 transition-colors hover:border-rust hover:bg-rust hover:text-beige dark:text-beige/50"
         >
           &times;
         </button>
 
         <div className="dialog-scroll flex-1 overflow-y-auto">
-          <div className="px-7 pb-8 pt-8 sm:px-10 sm:pb-10 sm:pt-9">
+          <div className="px-5 pb-8 pt-5 sm:px-10 sm:pb-10 sm:pt-9">
             {heroImage && (
-              <div className={`float-right ml-5 mb-3 ${heroWidthClass}`}>
+              <div className={`mx-auto mb-5 sm:float-right sm:ml-5 sm:mb-3 sm:mx-0 ${heroWidthClass}`}>
                 <Frame className="w-full">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={heroImage} alt={project.name} className="w-full object-cover" />
@@ -116,20 +116,20 @@ export function ProjectDialog({
               </div>
             )}
 
-            <div className="mb-4 flex items-center gap-3">
-              <span className="h-px w-8 bg-rust/40" aria-hidden />
-              <p className="font-rajdhani text-xs font-medium uppercase tracking-[0.4em] text-rust/80">
+            <div className="mb-2 flex items-center gap-3 sm:mb-4">
+              <span className="h-px w-6 bg-rust/40 sm:w-8" aria-hidden />
+              <p className="font-rajdhani text-[0.65rem] font-medium uppercase tracking-[0.3em] text-rust/80 sm:text-xs sm:tracking-[0.4em]">
                 {project.role} &middot; {project.year}
               </p>
             </div>
             <h3
               id="project-dialog-title"
-              className="font-display text-4xl font-medium italic leading-[1.08] text-brown dark:text-beige sm:text-5xl"
+              className="font-display text-[1.7rem] font-medium italic leading-[1.12] text-brown dark:text-beige sm:text-5xl sm:leading-[1.08]"
             >
               {project.name}
             </h3>
 
-            <div role="tablist" aria-label="Project details" className="clear-both mt-9 flex gap-8 border-b border-rust/15">
+            <div role="tablist" aria-label="Project details" className="no-scrollbar clear-both mt-6 flex gap-2 overflow-x-auto pb-1 sm:mt-9 sm:gap-8 sm:overflow-visible sm:border-b sm:border-rust/15 sm:pb-0">
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -140,26 +140,26 @@ export function ProjectDialog({
                   aria-controls={`project-tabpanel-${tab.id}`}
                   tabIndex={activeTab === tab.id ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative pb-3 font-serif text-[15px] italic transition-colors duration-300 ${
+                  className={`relative shrink-0 rounded-full border px-3.5 py-1.5 font-rajdhani text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors duration-300 sm:rounded-none sm:border-0 sm:px-0 sm:py-0 sm:pb-3 sm:font-serif sm:text-[15px] sm:font-normal sm:normal-case sm:italic sm:tracking-normal ${
                     activeTab === tab.id
-                      ? 'text-rust'
-                      : 'text-brown/45 hover:text-brown/75 dark:text-beige/45 dark:hover:text-beige/75'
+                      ? 'border-rust bg-rust text-beige sm:bg-transparent sm:text-rust'
+                      : 'border-rust/25 text-brown/60 hover:text-brown/80 dark:text-beige/60 dark:hover:text-beige/80 sm:text-brown/45 dark:sm:text-beige/45'
                   }`}
                 >
                   {tab.label}
-                  {activeTab === tab.id && <span className="absolute inset-x-0 -bottom-px h-px bg-rust" />}
+                  {activeTab === tab.id && <span className="absolute inset-x-0 -bottom-px hidden h-px bg-rust sm:block" />}
                 </button>
               ))}
             </div>
 
-            <div className="mt-7">
+            <div className="mt-5 sm:mt-7">
               <div
                 role="tabpanel"
                 id="project-tabpanel-about"
                 aria-labelledby="project-tab-about"
                 hidden={activeTab !== 'about'}
               >
-                <p className="font-serif text-lg leading-relaxed text-brown/90 first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-6xl first-letter:font-medium first-letter:italic first-letter:leading-[0.8] first-letter:text-rust dark:text-beige/90">
+                <p className="font-serif text-[0.95rem] leading-[1.7] text-brown/90 dark:text-beige/90 sm:text-lg sm:leading-relaxed sm:first-letter:float-left sm:first-letter:mr-2 sm:first-letter:font-display sm:first-letter:text-6xl sm:first-letter:font-medium sm:first-letter:italic sm:first-letter:leading-[0.8] sm:first-letter:text-rust">
                   {project.description}
                 </p>
               </div>
@@ -170,14 +170,16 @@ export function ProjectDialog({
                 aria-labelledby="project-tab-tech"
                 hidden={activeTab !== 'tech'}
               >
-                <p className="font-serif text-lg italic leading-relaxed text-brown/90 dark:text-beige/90">
-                  {project.tech.map((t, i) => (
-                    <span key={t}>
-                      {i > 0 && <span className="mx-3 text-rust/50 not-italic">&middot;</span>}
+                <ul className="flex flex-wrap gap-2">
+                  {project.tech.map((t) => (
+                    <li
+                      key={t}
+                      className="border border-rust/30 bg-rust/5 px-2.5 py-1 font-rajdhani text-xs font-semibold uppercase tracking-[0.1em] text-brown/80 dark:text-beige/80 sm:px-3 sm:py-1.5 sm:text-[0.8rem]"
+                    >
                       {t}
-                    </span>
+                    </li>
                   ))}
-                </p>
+                </ul>
               </div>
 
               <div
@@ -187,7 +189,7 @@ export function ProjectDialog({
                 hidden={activeTab !== 'images'}
               >
                 {project.images.length > 0 ? (
-                  <div className="grid grid-cols-4 auto-rows-[100px] gap-3 py-2 sm:auto-rows-[130px]">
+                  <div className="grid grid-cols-4 auto-rows-[68px] gap-2 py-1 sm:auto-rows-[130px] sm:gap-3 sm:py-2">
                     {project.images.map((src, i) => (
                       <div key={src} className={BENTO_SPANS[i % BENTO_SPANS.length]}>
                         <Frame className="h-full w-full">
@@ -210,7 +212,7 @@ export function ProjectDialog({
               >
                 {project.video ? (
                   <div className="flex justify-center py-2">
-                    <Frame className={project.frame === 'phone' ? 'w-[220px] sm:w-[250px]' : 'w-full'}>
+                    <Frame className={project.frame === 'phone' ? 'w-[190px] sm:w-[250px]' : 'w-full'}>
                       {/* Portrait mobile-screen recording, shown at its own
                           screen-shaped frame instead of a forced 16:9 box —
                           object-contain against the bezel's own brown so
@@ -240,7 +242,7 @@ export function ProjectDialog({
 function ComingSoonNote({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 border-l-2 border-rust/30 py-1 pl-4">
-      <span className="font-serif text-base italic text-brown/45 dark:text-beige/45">{label}</span>
+      <span className="font-serif text-sm italic text-brown/45 dark:text-beige/45 sm:text-base">{label}</span>
     </div>
   );
 }

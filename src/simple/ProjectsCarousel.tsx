@@ -48,6 +48,10 @@ export function ProjectsCarousel() {
   // the resting position instead of visibly sliding in from the wrong side.
   const [suppressTransition, setSuppressTransition] = useState(false);
   const [openProject, setOpenProject] = useState<Project | null>(null);
+  // Mirrors `openProject` for the wheel/touch listeners below, which live for the whole effect and would
+  // otherwise keep trapping input (and stepping the carousel behind the dialog) while a dialog is open.
+  const dialogOpenRef = useRef(false);
+  dialogOpenRef.current = openProject !== null;
   // Lazy-initialized for the same reason as CertificateStack/SkillsWheel: GSAP's
   // pin re-parents this section's DOM outside React's bookkeeping, so reduced
   // motion has to be known before the pin is ever created, not discovered
@@ -136,11 +140,14 @@ export function ProjectsCarousel() {
         // Same reasoning as unlock() above: a raw scrollTop write here is
         // invisible to Lenis, which would otherwise undo this exact jump on
         // its very next tick.
+        // 2px beyond the edge, not exactly on it: at the edge itself the trigger is still "active" and the card
+        // stays fixed on screen, which on a slow swipe reads as the page refusing to move on.
+        const landing = edge === 'end' ? target + 2 : Math.max(0, target - 2);
         const lenis = getActiveLenis();
         if (lenis) {
-          lenis.scrollTo(target, { immediate: true, force: true });
+          lenis.scrollTo(landing, { immediate: true, force: true });
         } else {
-          scrollerEl.scrollTop = target;
+          scrollerEl.scrollTop = landing;
         }
         ScrollTrigger.update();
       }
@@ -155,6 +162,13 @@ export function ProjectsCarousel() {
       state.animating = true;
       state.cooldownUntil = performance.now() + PROJECTS_CAROUSEL.duration * 1000 + STEP_COOLDOWN_MS;
       goTo(next);
+      // belt and braces: if this timer never fires (a throttled tab), don't leave the carousel stuck mid-step
+      window.setTimeout(() => {
+        if (state.animating) {
+          state.animating = false;
+          tryConsumeQueuedInput();
+        }
+      }, (PROJECTS_CAROUSEL.duration + 0.6) * 1000);
       gsap.delayedCall(PROJECTS_CAROUSEL.duration, () => {
         state.animating = false;
         // A swipe that queued up enough touchAccum for another step while
@@ -188,7 +202,7 @@ export function ProjectsCarousel() {
     }
 
     function onWheel(e: WheelEvent) {
-      if (!state.locked) return;
+      if (!state.locked || dialogOpenRef.current) return;
       e.preventDefault();
       e.stopPropagation();
       if (performance.now() < state.cooldownUntil) return;
@@ -224,7 +238,7 @@ export function ProjectsCarousel() {
         return;
       }
 
-      if (!state.locked) return;
+      if (!state.locked || dialogOpenRef.current) return;
       e.preventDefault();
       e.stopPropagation();
       // Unlike wheel deltaY, a touchmove delta is the finger's own real,
