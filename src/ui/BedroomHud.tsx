@@ -8,7 +8,7 @@ import { useSeason } from '@/state/seasonStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
 import { SkillsTerminal } from '@/experience/bedroom/SkillsTerminal';
-import { EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
+import { BackButton, EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
 import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
@@ -162,15 +162,7 @@ export function BedroomHud() {
       {view === 'education' && <EducationCard narrow={narrow} />}
       {view === 'experience' && <ExperienceCard narrow={narrow} />}
 
-      {(view === 'laptop' || view === 'skills') && !compact && (
-        <button
-          className="pointer-events-auto"
-          onClick={() => setView('room')}
-          style={{ ...chip, position: 'absolute', top: 24, right: 84, cursor: 'pointer' }}
-        >
-          ← Back to the room{touch ? '' : ' (Esc)'}
-        </button>
-      )}
+      {(view === 'education' || view === 'experience' || ((view === 'laptop' || view === 'skills') && !compact)) && <BackButton narrow={narrow} touch={touch} />}
 
       {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} onSkills={() => setView('skills')} />}
       {view === 'skills' && compact && showMobileProjects && <SkillsTerminal variant="full" onClose={() => setView('room')} />}

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Briefcase, ChevronRight, GraduationCap, Terminal, X } from 'lucide-react';
+import { ArrowLeft, Briefcase, ChevronRight, GraduationCap, Terminal, X } from 'lucide-react';
 import { useBedroom, type BedroomView } from '@/state/bedroomStore';
+import { useGesture } from '@/state/gestureStore';
 import { EDUCATION, EDUCATION_COLORS, EXPERIENCE } from '@/data/profile';
 import { SERIF } from './seasonTheme';
 
@@ -81,6 +82,46 @@ export function RoomMenu({ narrow }: { narrow: boolean }) {
 
 const chipLabel: CSSProperties = { fontSize: 11, letterSpacing: 2, textTransform: 'uppercase' };
 
+/**
+ * A large, always-the-same-place way back to the room, for every focused view
+ * (bookshelf, corkboard, monitor). It is deliberately big: a hand-tracked cursor
+ * drifts a little, so a small target loses its 0.7s hold-to-click. When hand
+ * control is on it grows further and says that holding an open palm also works.
+ */
+export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean }) {
+  const setView = useBedroom((s) => s.setView);
+  const hands = useGesture((s) => s.status === 'ready');
+  return (
+    <button
+      className="pointer-events-auto"
+      onClick={() => setView('room')}
+      aria-label="Back to the room"
+      style={{
+        ...glass,
+        position: 'absolute',
+        left: narrow ? 14 : 28,
+        ...(narrow ? { top: 124 } : { bottom: 36 }),
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        cursor: 'pointer',
+        borderRadius: 999,
+        height: hands ? 72 : 56,
+        padding: narrow ? '0 20px 0 16px' : hands ? '0 32px 0 24px' : '0 26px 0 20px',
+        fontSize: hands ? 17 : 15,
+        letterSpacing: 0.3,
+        boxShadow: '0 10px 34px rgba(40,22,8,0.3)',
+      }}
+    >
+      <ArrowLeft size={hands ? 26 : 22} strokeWidth={2.2} aria-hidden />
+      <span style={{ textAlign: 'left', lineHeight: 1.25 }}>
+        Back to the room
+        <span style={{ display: 'block', fontSize: 11.5, opacity: 0.65, letterSpacing: 0.5 }}>{hands ? 'or hold your open palm' : touch ? '' : 'or press Esc'}</span>
+      </span>
+    </button>
+  );
+}
+
 /** The card that sits beside the focused object: right side on wide screens, a bottom sheet on phones. */
 function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: boolean; Icon: typeof Briefcase; kicker: string; title: string; summary: string; children: ReactNode }) {
   const setView = useBedroom((s) => s.setView);
@@ -127,9 +168,9 @@ function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: bool
           onClick={() => setView('room')}
           aria-label="Back to the room"
           title="Close"
-          style={{ ...glass, cursor: 'pointer', display: 'grid', placeItems: 'center', width: 36, height: 36, flexShrink: 0, borderRadius: 999 }}
+          style={{ ...glass, cursor: 'pointer', display: 'grid', placeItems: 'center', width: 46, height: 46, flexShrink: 0, borderRadius: 999 }}
         >
-          <X size={17} strokeWidth={2} aria-hidden />
+          <X size={20} strokeWidth={2} aria-hidden />
         </button>
       </header>
       <div
