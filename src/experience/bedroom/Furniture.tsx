@@ -15,6 +15,7 @@ import { makeFurTexture } from './extraTextures';
 import { TapHint } from './TapHint';
 import { CareerBoard } from './CareerBoard';
 import { EducationMarker } from './EducationMarker';
+import { ContactLetter } from './ContactLetter';
 import { EDUCATION_COLORS } from '@/data/profile';
 
 const H = ROOM.half;
@@ -410,6 +411,8 @@ export function Furniture() {
       <AntiqueTable />
       <Greenery />
       <CareerBoard />
+      {/* on the desk's near end, clear of the keyboard and the plant */}
+      <ContactLetter pos={[-2.78, 0.7835, 0.42]} />
     </group>
   );
 }

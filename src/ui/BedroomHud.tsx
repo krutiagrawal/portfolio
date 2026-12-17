@@ -8,7 +8,7 @@ import { useSeason } from '@/state/seasonStore';
 import { useScreenInfo } from '@/hooks/useScreenInfo';
 import { ProjectsScreenMobile } from '@/experience/bedroom/ProjectsScreenMobile';
 import { SkillsTerminal } from '@/experience/bedroom/SkillsTerminal';
-import { BackButton, EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
+import { BackButton, ContactCard, EducationCard, ExperienceCard, RoomMenu } from './ProfilePanels';
 import { SERIF, themeVars, useSeasonDef } from './seasonTheme';
 
 const chip: React.CSSProperties = {
@@ -28,6 +28,7 @@ const HINTS_DESKTOP = [
   ['computer', 'my projects'],
   ['bookshelf', 'education'],
   ['corkboard', 'experience'],
+  ['letter', 'contact'],
   ['frames', 'certificates'],
   ['record player', 'music'],
   ['← →', 'change season'],
@@ -39,6 +40,7 @@ const HINTS_TOUCH = [
   ['tap computer', 'my projects'],
   ['tap bookshelf', 'education'],
   ['tap corkboard', 'experience'],
+  ['tap letter', 'contact'],
   ['tap frames', 'certificates'],
   ['tap record player', 'music'],
   ['buttons below', 'change season'],
@@ -55,8 +57,10 @@ export function BedroomHud() {
   const [showHint, setShowHint] = useState(false);
   const [showMobileProjects, setShowMobileProjects] = useState(false);
   const def = useSeasonDef();
-  const { touch, compact, width } = useScreenInfo();
+  const { touch, compact, width, height, layout } = useScreenInfo();
   const narrow = width < 640;
+  // phones and portrait tablets get the bottom-sheet layout for the info cards
+  const sheet = layout.sheet;
 
   useEffect(() => {
     if (!inRoom) return;
@@ -100,7 +104,7 @@ export function BedroomHud() {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-30" style={{ ...themeVars(def), fontFamily: 'var(--font-mono), ui-monospace, monospace' }}>
-      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' || view === 'education' ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
+      <div style={{ position: 'absolute', top: narrow ? 18 : 24, left: narrow ? 18 : 28, color: 'var(--s-ink)', opacity: view === 'laptop' || view === 'skills' || view === 'education' || (layout.dense && view !== 'room' && view !== 'certificate') ? 0 : 0.92, transition: 'color 0.8s, opacity 0.4s' }}>
         <div style={{ fontSize: narrow ? 12 : 13, letterSpacing: 3, textTransform: 'uppercase' }}>Kruti Agrawal</div>
         <div style={{ fontSize: 12, opacity: 0.65, marginTop: 4 }}>developer&apos;s room</div>
         <div style={{ fontFamily: SERIF, fontStyle: 'italic', fontSize: narrow ? 20 : 22, marginTop: 10, letterSpacing: 0.5 }}>{def.label}</div>
@@ -137,7 +141,7 @@ export function BedroomHud() {
             position: 'absolute',
             left: narrow ? 18 : 28,
             // Phones: sit above the season dock instead of underneath it.
-            bottom: narrow ? 96 : 28,
+            bottom: width < 1100 ? 96 : 28,
             display: 'flex',
             flexDirection: 'column',
             gap: 7,
@@ -145,7 +149,7 @@ export function BedroomHud() {
             letterSpacing: 0.3,
             lineHeight: 1.35,
             color: 'var(--s-ink)',
-            opacity: showHint ? 0.9 : 0,
+            opacity: showHint && height >= 480 ? 0.9 : 0,
             transition: 'opacity 0.8s, color 0.8s',
           }}
         >
@@ -158,11 +162,12 @@ export function BedroomHud() {
         </div>
       )}
 
-      {(view === 'room' || view === 'education' || view === 'experience') && <RoomMenu narrow={narrow} />}
-      {view === 'education' && <EducationCard narrow={narrow} />}
-      {view === 'experience' && <ExperienceCard narrow={narrow} />}
+      {(view === 'room' || view === 'education' || view === 'experience' || view === 'contact') && <RoomMenu />}
+      {view === 'education' && <EducationCard narrow={sheet} />}
+      {view === 'experience' && <ExperienceCard narrow={sheet} />}
+      {view === 'contact' && <ContactCard narrow={sheet} />}
 
-      {(view === 'education' || view === 'experience' || ((view === 'laptop' || view === 'skills') && !compact)) && <BackButton narrow={narrow} touch={touch} />}
+      {(view === 'education' || view === 'experience' || view === 'contact' || ((view === 'laptop' || view === 'skills') && !compact)) && <BackButton touch={touch} />}
 
       {view === 'laptop' && compact && showMobileProjects && <ProjectsScreenMobile onClose={() => setView('room')} onSkills={() => setView('skills')} />}
       {view === 'skills' && compact && showMobileProjects && <SkillsTerminal variant="full" onClose={() => setView('room')} />}

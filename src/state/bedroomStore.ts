@@ -2,12 +2,13 @@ import { create } from 'zustand';
 
 /**
  * What the visitor is looking at. 'laptop' / 'skills' fly the camera to the monitor;
- * 'education' / 'experience' fly it to the bookshelf / corkboard and open a side card.
+ * 'education' / 'experience' fly it to the bookshelf / corkboard and open a side card;
+ * 'contact' opens a side card over the room (the letter on the desk).
  */
-export type BedroomView = 'room' | 'laptop' | 'certificate' | 'education' | 'experience' | 'skills';
+export type BedroomView = 'room' | 'laptop' | 'certificate' | 'education' | 'experience' | 'skills' | 'contact';
 
 /** The views that are an info panel over a focused object (not the plain room or a lightbox). */
-export const PANEL_VIEWS: BedroomView[] = ['education', 'experience', 'skills'];
+export const PANEL_VIEWS: BedroomView[] = ['education', 'experience', 'skills', 'contact'];
 
 interface BedroomState {
   view: BedroomView;

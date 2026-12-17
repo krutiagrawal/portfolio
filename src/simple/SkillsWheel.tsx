@@ -618,7 +618,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
   return (
     <div ref={sectionRef} className="relative w-full">
       <div
-        className="flex h-svh w-full flex-col sm:relative sm:block"
+        className="flex h-svh w-full flex-col lg:relative lg:block"
         style={{ paddingTop: 'var(--nav-h, 64px)' }}
       >
         {/* Constrained to (at most) half the section width at sm and up and
@@ -633,10 +633,11 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
             overflowing the circle's own right edge. Below sm the wheel row
             sits BELOW this in normal flow instead (see the row's own
             comment), so full width here doesn't cost it anything. */}
-        <div ref={headingWrapRef} className="relative z-10 w-full flex-shrink-0 sm:w-1/2">
+        <div ref={headingWrapRef} // the heading is dropped on a very short screen (landscape phone): the wheel needs that height more
+        className="relative z-10 w-full flex-shrink-0 lg:w-1/2 [@media(max-height:520px)]:hidden">
           <SectionHeading kicker={kicker} title={title} />
         </div>
-        {/* Below sm: a normal-flow flex column, in order — ring/circle first
+        {/* Below lg: a normal-flow flex column, in order — ring/circle first
             (grows to fill whatever's left after the icon row's fixed
             height), icon logos in row-grids second — instead of the side-by-
             side absolute overlap sm and up uses. Icons no longer need to
@@ -658,17 +659,17 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
           // is reliably what ends up binding. Desktop's --ring-cap is 100%
           // (a no-op) since the original svh-based formula never needed
           // capping there.
-          className="relative mt-2 flex min-h-0 flex-1 flex-col gap-1.5 [--chip-w:108px] [--chip-h:42px] [--chip-font:12px] [--ring-svh-base:46svh] [--ring-cap:94%] sm:absolute sm:inset-x-0 sm:bottom-0 sm:top-8 sm:mx-auto sm:mt-0 sm:block sm:w-[calc(100%+2rem)] sm:-mr-8 sm:[--chip-w:130px] sm:[--chip-h:64px] sm:[--chip-font:16px] sm:[--ring-svh-base:30svh] sm:[--ring-cap:100%] lg:w-[calc(100%+3rem)] lg:-mr-12"
+          className="relative mt-2 flex min-h-0 flex-1 flex-row gap-1 [--chip-w:104px] [--chip-h:42px] [--chip-font:12px] [--ring-svh-base:46svh] [--ring-cap:94%] md:[--chip-w:124px] md:[--chip-h:54px] md:[--chip-font:14px] lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-8 lg:mx-auto lg:mt-0 lg:block lg:w-[calc(100%+3rem)] lg:-mr-12 lg:[--chip-w:130px] lg:[--chip-h:64px] lg:[--chip-font:16px] lg:[--ring-svh-base:30svh] lg:[--ring-cap:100%]"
         >
           <div
             ref={windowRef}
-            // Below sm: in flow, order-1 (drawn first/on top), flex-1 so it
+            // Below lg: in flow, order-1 (drawn first/on top), flex-1 so it
             // takes whatever height is left after the icon row below it,
             // ml-auto to keep the same "docked to the right edge" look even
             // though it's now nearly full width. At sm and up: back to the
             // original absolute right-docked box spanning the row's full
             // height.
-            className="relative order-1 ml-auto min-h-0 flex-1 overflow-hidden sm:absolute sm:right-0 sm:top-1/2 sm:order-none sm:ml-0 sm:block sm:flex-none sm:-translate-y-1/2"
+            className="relative order-2 h-full min-h-0 min-w-0 flex-1 overflow-hidden lg:absolute lg:right-0 lg:top-1/2 lg:order-none lg:ml-0 lg:block lg:flex-none lg:-translate-y-1/2"
             style={{
               // Capped against --ring-cap (a share of the row's own width,
               // set responsively above) rather than just a bare svh value —
@@ -764,14 +765,14 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
             ))}
           </div>
 
-          {/* Below sm: order-2 (drawn below the ring), a fixed-height row of
+          {/* Below lg: order-1 (a column on the left, beside the ring), a
               icon-grids instead of sharing height/width with the ring via
               absolute overlap. At sm and up: back to the original absolute
               box on the row's left, overlapping the heading (paddingTop
               clears it there — see --icon-heading-pad below — but is zeroed
               out below sm since there's no overlap to clear). */}
           <div
-            className="relative order-2 h-24 w-full flex-shrink-0 overflow-hidden [--icon-heading-pad:0px] sm:absolute sm:inset-y-0 sm:left-0 sm:order-none sm:h-auto sm:w-2/3 sm:[--icon-heading-pad:var(--skills-heading-h,0px)]"
+            className="relative order-1 h-full w-12 flex-shrink-0 overflow-hidden [--icon-heading-pad:0px] [--icon-max:2.25rem] [container-type:size] md:w-20 md:[--icon-max:3.25rem] lg:absolute lg:inset-y-0 lg:left-0 lg:order-none lg:h-auto lg:w-[46%] lg:[container-type:normal] xl:w-2/3 lg:[--icon-heading-pad:var(--skills-heading-h,0px)]"
             style={{ paddingTop: 'var(--icon-heading-pad)' }}
           >
             {clusters.map((cluster, i) => {
@@ -787,7 +788,7 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                   // content-center packs a short grid's rows at the vertical
                   // center of this box instead of stretching them across its
                   // full height.
-                  className="absolute inset-0 grid grid-cols-4 content-center place-items-center gap-x-2 gap-y-2 sm:gap-x-8 sm:gap-y-14 sm:px-12"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 lg:grid lg:grid-cols-3 lg:content-center lg:place-items-center lg:gap-x-6 lg:gap-y-10 lg:px-8 xl:grid-cols-4 xl:gap-x-8 xl:gap-y-14 xl:px-12"
                   style={{ opacity: i === activeIndex ? 1 : 0 }}
                   aria-hidden={i !== activeIndex}
                 >
@@ -795,7 +796,8 @@ export function SkillsWheel({ clusters, kicker, title }: { clusters: SkillCluste
                     <Icon
                       key={item}
                       aria-label={item}
-                      className="h-10 w-10 text-rust dark:text-rust-light sm:h-16 sm:w-16 lg:h-20 lg:w-20"
+                      className="size-[var(--icon-px)] flex-shrink-0 text-rust dark:text-rust-light lg:h-16 lg:w-16 xl:h-20 xl:w-20"
+                      style={{ ['--icon-px' as string]: `min(var(--icon-max), calc((100cqh - ${(logos.length - 1) * 6}px) / ${logos.length}))` }}
                     />
                   ))}
                 </div>

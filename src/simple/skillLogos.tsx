@@ -2,92 +2,89 @@ import type { ComponentType, SVGProps } from 'react';
 import {
   SiPython,
   SiJavascript,
+  SiTypescript,
   SiGo,
   SiPostgresql,
-  SiHtml5,
-  SiCss,
+  SiMongodb,
   SiGit,
+  SiGithubactions,
   SiTensorflow,
-  SiKeras,
   SiPytorch,
   SiHuggingface,
+  SiOllama,
+  SiElasticsearch,
   SiOpencv,
   SiPandas,
   SiNumpy,
   SiScikitlearn,
-  SiPlotly,
-  SiStreamlit,
+  SiReact,
+  SiNextdotjs,
+  SiNodedotjs,
   SiFlask,
   SiFastapi,
-  SiGooglecloud,
   SiDocker,
-  SiKubernetes,
-  SiFigma,
-  SiWordpress,
-  SiOdoo,
-  SiShopify,
-  SiWix,
 } from 'react-icons/si';
-import { TbBrandAws, TbBrandAzure, TbBrandAdobeXd } from 'react-icons/tb';
-import { Binary, SlidersHorizontal, Settings2, Gauge, Sparkles, FileSearch, MessageSquareText } from 'lucide-react';
+import { TbBrandAws, TbBrandReactNative } from 'react-icons/tb';
+import { BrainCircuit, Database, Drama, FileSearch, MessageSquareText, Network, SlidersHorizontal, Sparkles } from 'lucide-react';
 
 export type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
 /**
- * Real brand marks for skill-cluster items (Skills.tsx `CLUSTERS[].items`),
- * keyed by the exact item string. Only actual branded tools/platforms get an
- * entry — conceptual/skill-area items (e.g. "RAG", "Feature Engineering",
- * "Data Structures & Algorithms") have no real logo and are intentionally
- * left out rather than given a generic stand-in icon; SkillsWheel filters
- * each cluster's items through this map and simply omits the ones with no
- * match. A few marks (AWS, Azure, Adobe XD) were dropped from Simple Icons
- * upstream over trademark concerns, so those three come from Tabler Icons
- * instead — same outline treatment as everything else once `strokeWidth`-
- * equivalent sizing is applied via the shared className.
+ * Marks for the skill items in `SKILL_CLUSTERS` (src/data/profile.ts), keyed by the
+ * exact item string. SkillsWheel filters each cluster's items through this map and
+ * simply omits the ones with no entry, so an item without a mark is fine.
  *
- * One deliberate exception: the "Machine Learning" cluster is entirely
- * concepts, not branded tools ("Hyperparameter Tuning" has no logo to give
- * it) — rather than leave that cluster's grid empty, it gets topic-relevant
- * `lucide-react` glyphs instead of a brand mark.
+ * Real brand marks wherever the tool has one. AWS comes from Tabler Icons because
+ * Simple Icons dropped it upstream over trademark concerns. The concept items that
+ * the GenAI / ML clusters are built from ("RAG", "Embedding Models", ...) have no logo
+ * to give, so they get topic-relevant `lucide-react` glyphs instead of leaving those
+ * clusters' grids thin. Playwright has no mark in the icon sets, so it uses a
+ * theatre-masks glyph (a nod to its name).
  */
 export const SKILL_LOGOS: Record<string, IconType> = {
+  // Languages
   Python: SiPython,
+  TypeScript: SiTypescript,
   JavaScript: SiJavascript,
   Go: SiGo,
   SQL: SiPostgresql,
-  HTML: SiHtml5,
-  CSS: SiCss,
-  Git: SiGit,
-  TensorFlow: SiTensorflow,
-  Keras: SiKeras,
-  PyTorch: SiPytorch,
-  HuggingFace: SiHuggingface,
-  OpenCV: SiOpencv,
-  Pandas: SiPandas,
-  NumPy: SiNumpy,
-  'Scikit-learn': SiScikitlearn,
-  Plotly: SiPlotly,
-  Streamlit: SiStreamlit,
-  Flask: SiFlask,
-  FastAPI: SiFastapi,
-  AWS: TbBrandAws,
-  GCP: SiGooglecloud,
-  Azure: TbBrandAzure,
-  Docker: SiDocker,
-  Kubernetes: SiKubernetes,
-  'Adobe XD': TbBrandAdobeXd,
-  Figma: SiFigma,
-  WordPress: SiWordpress,
-  Odoo: SiOdoo,
-  Shopify: SiShopify,
-  Wix: SiWix,
 
-  // Machine Learning cluster — topic glyphs, not brand marks (see doc comment above).
-  Algorithms: Binary,
-  'Feature Engineering': SlidersHorizontal,
-  'Hyperparameter Tuning': Settings2,
-  'Model Optimization': Gauge,
+  // GenAI & LLMs
+  LLM: MessageSquareText,
   'Gen AI': Sparkles,
   RAG: FileSearch,
-  LLM: MessageSquareText,
+  'Embedding Models': Network,
+  'Vector Databases': Database,
+  HuggingFace: SiHuggingface,
+  Transformers: BrainCircuit,
+  Ollama: SiOllama,
+  Elasticsearch: SiElasticsearch,
+
+  // ML & Vision
+  PyTorch: SiPytorch,
+  TensorFlow: SiTensorflow,
+  'Scikit-learn': SiScikitlearn,
+  OpenCV: SiOpencv,
+  'Feature Engineering': SlidersHorizontal,
+
+  // Data
+  Pandas: SiPandas,
+  NumPy: SiNumpy,
+  PostgreSQL: SiPostgresql,
+  MongoDB: SiMongodb,
+
+  // Web & Backend
+  React: SiReact,
+  'Next.js': SiNextdotjs,
+  'React Native': TbBrandReactNative,
+  FastAPI: SiFastapi,
+  Flask: SiFlask,
+  'Node.js': SiNodedotjs,
+  Playwright: Drama,
+
+  // Cloud & DevOps
+  AWS: TbBrandAws,
+  Docker: SiDocker,
+  'CI/CD': SiGithubactions,
+  Git: SiGit,
 };

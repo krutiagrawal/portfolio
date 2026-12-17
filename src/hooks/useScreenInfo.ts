@@ -1,5 +1,38 @@
 import { useEffect, useState } from 'react';
 
+/**
+ * How the info cards, the section menu and the back button are arranged for a viewport.
+ *   sheet  - phones and portrait tablets: the card is a bottom sheet, the menu a column of icons.
+ *   side   - everything else: the card sits on the right; the menu is a row (with labels only
+ *            when there is room for it beside the back button, otherwise icons).
+ */
+export interface PanelLayout {
+  sheet: boolean;
+  menu: 'full' | 'icons' | 'column';
+  /** Side card width (px). */
+  panelW: number;
+  /** Space kept clear above / below / beside the side card (px). */
+  top: number;
+  bottom: number;
+  side: number;
+  /** Short viewport (landscape phone, small window): tighter header, less margin, no title overlay. */
+  dense: boolean;
+}
+
+export function panelLayout(w: number, h: number): PanelLayout {
+  const sheet = w < 700 || (h > w * 1.15 && w < 1100);
+  return {
+    sheet,
+    menu: sheet ? 'column' : w >= 1200 ? 'full' : 'icons',
+    panelW: Math.round(Math.min(440, Math.max(320, w * 0.36))),
+    top: 76,
+    // the season dock is hidden under the info cards on small screens, so they can run to the bottom
+    bottom: isCompactScreen(w, h) ? 12 : 100,
+    side: w < 1000 ? 14 : 28,
+    dense: h < 560,
+  };
+}
+
 export interface ScreenInfo {
   width: number;
   height: number;
@@ -7,6 +40,7 @@ export interface ScreenInfo {
   touch: boolean;
   /** Too small to show the 1280x800 monitor UI legibly; use the phone layout instead. */
   compact: boolean;
+  layout: PanelLayout;
 }
 
 // The in-world monitor UI is a fixed 1280x800 page (ProjectsScreen). The camera
@@ -26,11 +60,12 @@ const read = (): ScreenInfo => ({
   height: window.innerHeight,
   touch: window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches,
   compact: isCompactScreen(window.innerWidth, window.innerHeight),
+  layout: panelLayout(window.innerWidth, window.innerHeight),
 });
 
 /** Live viewport facts for UI that has to adapt to phones. Desktop-shaped until mounted, so SSR and hydration agree. */
 export function useScreenInfo(): ScreenInfo {
-  const [info, setInfo] = useState<ScreenInfo>({ width: 1440, height: 900, touch: false, compact: false });
+  const [info, setInfo] = useState<ScreenInfo>({ width: 1440, height: 900, touch: false, compact: false, layout: panelLayout(1440, 900) });
 
   useEffect(() => {
     const update = () => setInfo(read());

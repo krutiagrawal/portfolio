@@ -10,6 +10,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useBedroom } from '@/state/bedroomStore';
 import { bedroomRefs } from './refs';
 import { SPOTS } from './spots';
+import { panelLayout } from '@/hooks/useScreenInfo';
 
 export const ROOM_TARGET = new THREE.Vector3(0, 1.5, 0);
 const TARGET = ROOM_TARGET;
@@ -18,7 +19,8 @@ const POLAR = 0.96;
 const DIST = 16;
 
 /** Zoom that frames the whole room for a viewport of this size. */
-export const roomHomeZoom = (w: number, h: number) => Math.min(w / 9.4, h / 9.1);
+// On a short screen (landscape phone, small window) the bottom dock would sit over the room's front corner, so leave it room.
+export const roomHomeZoom = (w: number, h: number) => Math.min(w / 9.4, (h < 600 ? h - 64 : h) / 9.1);
 
 export function homePosition() {
   return new THREE.Vector3(
@@ -101,7 +103,8 @@ export function BedroomCamera() {
 
     const onScreen = view === 'laptop' || view === 'skills';
     const spot = view === 'education' ? SPOTS.education : view === 'experience' ? SPOTS.experience : null;
-    const narrow = size.width < 640;
+    const lay = panelLayout(size.width, size.height);
+    const narrow = lay.sheet;
 
     if (onScreen) {
       const screen = bedroomRefs.screen;
@@ -149,16 +152,20 @@ export function BedroomCamera() {
         availH = size.height - sheet - 120;
         dy = size.height / 2 - (110 + size.height - sheet - 8) / 2;
       } else {
-        const panel = Math.min(440, 0.36 * size.width) + 28;
-        availW = size.width - panel - 56;
-        availH = size.height - 190;
+        const panel = lay.panelW + lay.side;
+        availW = size.width - panel - 40;
+        availH = size.height - lay.top - lay.bottom - 10;
         dx = panel / 2;
       }
       let zoom = Math.min(availW / (spot.w * 1.12), availH / (h * 1.1));
       // The bookshelf is wedged in the back-left corner, so centring it would show
       // empty space beside it. Frame the back wall instead: the wall's left edge sits
       // at the screen edge, with the shelf first and the certificates and window after it.
-      if (view === 'education' && !narrow) zoom = (size.height - 110) / (h * 1.05);
+      if (view === 'education' && !narrow) {
+        // fill the height, but never so little that the wall's right-hand end shows beside the card
+        const panelLeft = size.width - lay.side - lay.panelW;
+        zoom = Math.max((size.height - 70) / (h * 1.05), (panelLeft - 16) / 6.6);
+      }
       const back = spot.normal.clone();
       const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), back).normalize();
       const up = new THREE.Vector3().crossVectors(back, right).normalize();

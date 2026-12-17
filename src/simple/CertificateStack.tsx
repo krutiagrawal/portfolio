@@ -318,12 +318,14 @@ export function CertificateStack({ certs, kicker, title }: { certs: Certificate[
   return (
     <div ref={sectionRef} className="relative w-full">
       <div
-        className="flex h-svh w-full flex-col justify-center gap-8"
+        // overflow-x-clip: the cards peeking out behind the front one are decorative and, on a narrow screen,
+        // poke past the right edge, which would make the whole page swipe sideways
+        className="flex h-svh w-full flex-col justify-center gap-8 overflow-x-clip"
         style={{ paddingTop: 'var(--nav-h, 64px)' }}
       >
         <SectionHeading kicker={kicker} title={title} />
 
-        <div className="mx-auto flex w-full max-w-4xl items-center gap-10 sm:gap-16 lg:gap-28">
+        <div className="mx-auto flex w-full max-w-4xl items-center gap-6 sm:gap-16 lg:gap-28">
             {/* Vertical index — the folder's table of contents. Clicking a row jumps the stack straight to that card. */}
             <ol className="flex w-32 flex-shrink-0 flex-col gap-8 sm:w-48 lg:w-64">
               {certs.map((c, i) => (

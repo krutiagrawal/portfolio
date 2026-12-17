@@ -72,7 +72,7 @@ export function TopNav() {
   return (
     <div
       ref={barRef}
-      className="sticky top-0 z-50 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-rust/25 bg-beige px-4 py-2.5 pr-14 font-rajdhani text-[0.7rem] uppercase tracking-[0.2em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:flex-nowrap sm:gap-y-2 sm:px-8 sm:py-4 sm:pr-8 sm:text-[0.9rem] sm:tracking-[0.3em] lg:px-12"
+      className="sticky top-0 z-50 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 border-b border-rust/25 bg-beige px-4 py-2.5 pr-14 font-rajdhani text-[0.7rem] uppercase tracking-[0.2em] text-brown/70 dark:bg-brown dark:text-beige/70 sm:gap-y-2 sm:px-8 sm:pr-16 sm:py-3.5 sm:text-[0.8rem] sm:tracking-[0.22em] lg:px-12 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:flex-nowrap xl:py-4 xl:pr-8 xl:text-[0.9rem] xl:tracking-[0.3em]"
     >
       {/* Below sm: the bar wraps into as many centered rows as the 6 links
           need (flex-wrap, no horizontal scroll) — all links stay reachable
@@ -83,16 +83,16 @@ export function TopNav() {
           under it. At sm and up: back to the original grid (dateline | nav |
           toggle) on a single fixed-height line — there's room there for
           everything on one row, so the toggle returns to a normal grid cell. */}
-      <span className="hidden justify-self-start sm:block">{dateline}</span>
+      <span className="hidden justify-self-start xl:block">{dateline}</span>
 
-      <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:flex-none sm:flex-nowrap sm:justify-center sm:justify-self-center sm:gap-x-6">
+      <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-5 xl:flex-none xl:flex-nowrap xl:justify-center xl:justify-self-center xl:gap-x-6">
         {NAV.map((item) => (
           <a
             key={item.id}
             href={item.href}
             aria-current={active === item.id ? 'true' : undefined}
-            className={`flex-shrink-0 rounded-full px-2 py-1 font-semibold transition-colors duration-300 hover:text-rust sm:rounded-none sm:px-0 sm:py-0 ${
-              active === item.id ? 'bg-rust/10 text-rust sm:bg-transparent' : ''
+            className={`flex-shrink-0 rounded-full px-2 py-1 font-semibold transition-colors duration-300 hover:text-rust xl:rounded-none xl:px-0 xl:py-0 ${
+              active === item.id ? 'bg-rust/10 text-rust xl:bg-transparent' : ''
             }`}
           >
             {item.label}
@@ -101,13 +101,13 @@ export function TopNav() {
         {/* the other half of the portfolio: a plain link (full navigation) into the WebGL room */}
         <a
           href="/immersive"
-          className="flex-shrink-0 rounded-full border border-rust/40 px-2.5 py-0.5 font-semibold text-rust transition-colors duration-300 hover:bg-rust hover:text-beige sm:py-1"
+          className="flex-shrink-0 rounded-full border border-rust/40 px-2.5 py-0.5 font-semibold text-rust transition-colors duration-300 hover:bg-rust hover:text-beige xl:py-1"
         >
           3D Room
         </a>
       </nav>
 
-      <span className="absolute right-4 top-1/2 -translate-y-1/2 flex-shrink-0 sm:static sm:translate-y-0 sm:justify-self-end">
+      <span className="absolute right-4 top-1/2 -translate-y-1/2 flex-shrink-0 xl:static xl:translate-y-0 xl:justify-self-end">
         <ThemeToggle />
       </span>
     </div>

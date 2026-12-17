@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowLeft, Briefcase, ChevronRight, GraduationCap, Terminal, X } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, Briefcase, ChevronRight, ExternalLink, GraduationCap, Mail, Terminal, X } from 'lucide-react';
+import { FaGithub, FaLinkedinIn } from 'react-icons/fa';
 import { useBedroom, type BedroomView } from '@/state/bedroomStore';
 import { useGesture } from '@/state/gestureStore';
-import { EDUCATION, EDUCATION_COLORS, EXPERIENCE } from '@/data/profile';
+import { useScreenInfo } from '@/hooks/useScreenInfo';
+import { CONTACT, EDUCATION, EDUCATION_COLORS, EXPERIENCE } from '@/data/profile';
 import { SERIF } from './seasonTheme';
 
 const glass: CSSProperties = {
@@ -20,6 +22,7 @@ const ITEMS: { view: BedroomView; label: string; Icon: typeof Briefcase }[] = [
   { view: 'education', label: 'Education', Icon: GraduationCap },
   { view: 'experience', label: 'Experience', Icon: Briefcase },
   { view: 'skills', label: 'Skills', Icon: Terminal },
+  { view: 'contact', label: 'Contact', Icon: Mail },
 ];
 
 /**
@@ -27,9 +30,12 @@ const ITEMS: { view: BedroomView; label: string; Icon: typeof Briefcase }[] = [
  * each button flies the camera to the bookshelf, corkboard or monitor. A row at
  * the top on wide screens; a column of icon buttons down the right on phones.
  */
-export function RoomMenu({ narrow }: { narrow: boolean }) {
+export function RoomMenu() {
   const view = useBedroom((s) => s.view);
   const setView = useBedroom((s) => s.setView);
+  const { layout } = useScreenInfo();
+  const column = layout.menu === 'column';
+  const labels = layout.menu === 'full';
 
   return (
     <nav
@@ -37,11 +43,11 @@ export function RoomMenu({ narrow }: { narrow: boolean }) {
       className="pointer-events-auto"
       style={{
         position: 'absolute',
-        top: narrow ? 64 : 24,
-        right: narrow ? 14 : 84,
+        top: column ? 64 : 24,
+        right: column ? 14 : labels ? 84 : 68,
         display: 'flex',
-        flexDirection: narrow ? 'column' : 'row',
-        gap: narrow ? 10 : 8,
+        flexDirection: column ? 'column' : 'row',
+        gap: column ? 10 : 8,
       }}
     >
       {ITEMS.map(({ view: v, label, Icon }) => {
@@ -61,18 +67,18 @@ export function RoomMenu({ narrow }: { narrow: boolean }) {
               gap: 8,
               cursor: 'pointer',
               borderRadius: 999,
-              height: narrow ? 42 : 40,
-              width: narrow ? 42 : undefined,
-              padding: narrow ? 0 : '0 16px',
+              height: column ? 42 : 40,
+              width: labels ? undefined : column ? 42 : 40,
+              padding: labels ? '0 16px' : 0,
               fontSize: 13,
               letterSpacing: 0.3,
               background: on ? 'var(--s-accent)' : glass.background,
-              color: on ? '#fff' : 'var(--s-text)',
+              color: on ? '#2a1a0c' : 'var(--s-text)',
               boxShadow: on ? '0 4px 18px rgba(0,0,0,0.22)' : undefined,
             }}
           >
             <Icon size={17} strokeWidth={1.9} aria-hidden />
-            {!narrow && label}
+            {labels && label}
           </button>
         );
       })}
@@ -91,9 +97,11 @@ const chipLabel: CSSProperties = { fontSize: 11, letterSpacing: 2, textTransform
  * edge of the camera's view, where tracking drops out. When hand control is on it grows
  * further and says that holding an open palm also works.
  */
-export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean }) {
+export function BackButton({ touch }: { touch: boolean }) {
   const setView = useBedroom((s) => s.setView);
-  const hands = useGesture((s) => s.status === 'ready');
+  const { layout, width } = useScreenInfo();
+  // big only where there is room: the icon menu row would otherwise sit under it
+  const hands = useGesture((s) => s.status === 'ready') && width >= 900;
   return (
     <button
       className="pointer-events-auto"
@@ -102,14 +110,14 @@ export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean 
       style={{
         ...glass,
         position: 'absolute',
-        ...(narrow ? { left: 14, top: 124 } : { left: '50%', top: 16, transform: 'translateX(-50%)' }),
+        ...(layout.sheet ? { left: 14, top: 124 } : width >= 900 ? { left: '50%', top: 16, transform: 'translateX(-50%)' } : { left: 156, top: 16 }),
         display: 'flex',
         alignItems: 'center',
         gap: 12,
         cursor: 'pointer',
         borderRadius: 999,
         height: hands ? 72 : 56,
-        padding: narrow ? '0 20px 0 16px' : hands ? '0 32px 0 24px' : '0 26px 0 20px',
+        padding: layout.sheet ? '0 20px 0 16px' : hands ? '0 32px 0 24px' : '0 26px 0 20px',
         fontSize: hands ? 17 : 15,
         letterSpacing: 0.3,
         boxShadow: '0 10px 34px rgba(40,22,8,0.3)',
@@ -125,7 +133,7 @@ export function BackButton({ narrow, touch }: { narrow: boolean; touch: boolean 
 }
 
 /** The card that sits beside the focused object: right side on wide screens, a bottom sheet on phones. */
-function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: boolean; Icon: typeof Briefcase; kicker: string; title: string; summary: string; children: ReactNode }) {
+function Card({ narrow, Icon, kicker, title, summary, children, tall }: { narrow: boolean; Icon: typeof Briefcase; kicker: string; title: string; summary: string; children: ReactNode; tall?: boolean }) {
   const setView = useBedroom((s) => s.setView);
   const [shown, setShown] = useState(false);
   // let the camera arrive first, then bring the card in
@@ -134,9 +142,13 @@ function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: bool
     return () => clearTimeout(t);
   }, []);
 
+  const { layout, height } = useScreenInfo();
+  // short screens (landscape phones, small phones) get a tighter header so the content gets the room
+  const shortPhone = narrow && height < 700;
   const place: CSSProperties = narrow
-    ? { left: 10, right: 10, bottom: 10, height: '46dvh' }
-    : { right: 28, top: 84, bottom: 100, width: 'min(440px, 36vw)' };
+    ? { left: 10, right: 10, bottom: 10, height: tall ? '62dvh' : shortPhone ? '54dvh' : '46dvh' }
+    : { right: layout.side, top: layout.top, bottom: layout.bottom, width: layout.panelW };
+  const dense = (layout.dense && !narrow) || shortPhone;
   const fade = 'linear-gradient(to bottom, #000 calc(100% - 26px), transparent)';
 
   return (
@@ -157,20 +169,20 @@ function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: bool
         transition: 'opacity 0.45s ease-out, transform 0.45s ease-out, background 0.8s, color 0.8s, border-color 0.8s',
       }}
     >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 14, padding: narrow ? '14px 14px 10px' : '20px 20px 14px' }}>
-        <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: narrow ? 40 : 46, height: narrow ? 40 : 46, flexShrink: 0, borderRadius: 14, background: 'var(--s-accent)', color: '#fff', boxShadow: '0 6px 18px rgba(0,0,0,0.22)' }}>
-          <Icon size={narrow ? 20 : 23} strokeWidth={1.8} />
+      <header style={{ display: 'flex', alignItems: 'center', gap: dense ? 10 : 14, padding: dense ? '10px 12px 6px' : narrow ? '14px 14px 10px' : '20px 20px 14px' }}>
+        <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: narrow || dense ? 38 : 46, height: narrow || dense ? 38 : 46, flexShrink: 0, borderRadius: 14, background: 'var(--s-accent)', color: '#2a1a0c', boxShadow: '0 6px 18px rgba(0,0,0,0.22)' }}>
+          <Icon size={narrow || dense ? 19 : 23} strokeWidth={1.8} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ ...chipLabel, fontSize: 10, letterSpacing: 3, opacity: 0.6 }}>{kicker}</div>
-          <h2 style={{ margin: '2px 0 0', fontFamily: SERIF, fontStyle: 'italic', fontWeight: 400, fontSize: narrow ? 24 : 28, lineHeight: 1.1 }}>{title}</h2>
-          <div style={{ fontSize: 12, opacity: 0.68, marginTop: 3 }}>{summary}</div>
+          <h2 style={{ margin: '2px 0 0', fontFamily: SERIF, fontStyle: 'italic', fontWeight: 400, fontSize: narrow || dense ? 22 : 28, lineHeight: 1.1 }}>{title}</h2>
+          {!dense && <div style={{ fontSize: 12, opacity: 0.68, marginTop: 3 }}>{summary}</div>}
         </div>
         <button
           onClick={() => setView('room')}
           aria-label="Back to the room"
           title="Close"
-          style={{ ...glass, cursor: 'pointer', display: 'grid', placeItems: 'center', width: 46, height: 46, flexShrink: 0, borderRadius: 999 }}
+          style={{ ...glass, cursor: 'pointer', display: 'grid', placeItems: 'center', width: dense ? 40 : 46, height: dense ? 40 : 46, flexShrink: 0, borderRadius: 999 }}
         >
           <X size={20} strokeWidth={2} aria-hidden />
         </button>
@@ -181,7 +193,7 @@ function Card({ narrow, Icon, kicker, title, summary, children }: { narrow: bool
           minHeight: 0,
           overflowY: 'auto',
           overscrollBehavior: 'contain',
-          padding: narrow ? '4px 14px 22px' : '6px 20px 26px',
+          padding: narrow ? '4px 14px 22px' : dense ? '4px 12px 18px' : '6px 20px 26px',
           fontSize: 14,
           lineHeight: 1.55,
           WebkitMaskImage: fade,
@@ -328,6 +340,138 @@ export function ExperienceCard({ narrow }: { narrow: boolean }) {
           );
         })}
       </Timeline>
+    </Card>
+  );
+}
+
+const fieldStyle: CSSProperties = {
+  width: '100%',
+  boxSizing: 'border-box',
+  padding: '11px 13px',
+  borderRadius: 12,
+  border: '1px solid var(--s-border)',
+  background: 'rgba(255,255,255,0.1)',
+  color: 'var(--s-text)',
+  font: 'inherit',
+  fontSize: 14,
+  outline: 'none',
+};
+
+type SendStatus = 'idle' | 'sending' | 'sent' | 'error';
+
+/** The same /api/contact the simple page uses (honeypot, rate limit and all), styled for the room. */
+function MessageForm() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState(''); // honeypot: hidden from people, irresistible to bots
+  const [status, setStatus] = useState<SendStatus>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [offerEmail, setOfferEmail] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setStatus('sending');
+    setError(null);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message, website }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setOfferEmail(res.status === 503); // the server has no mail login: point at plain email instead
+        setError(data.error ?? 'Something went wrong. Please try again.');
+        setStatus('error');
+        return;
+      }
+      setStatus('sent');
+      setName('');
+      setEmail('');
+      setMessage('');
+    } catch {
+      setError('Something went wrong. Please try again.');
+      setStatus('error');
+    }
+  }
+
+  if (status === 'sent') {
+    return (
+      <div style={{ ...itemBox, padding: '18px 16px' }}>
+        <div style={{ fontFamily: SERIF, fontSize: 19, fontWeight: 700 }}>Message sent.</div>
+        <div style={{ opacity: 0.78, marginTop: 4 }}>Thanks for reaching out. I&rsquo;ll get back to you soon.</div>
+        <button onClick={() => setStatus('idle')} style={{ all: 'unset', cursor: 'pointer', marginTop: 12, color: 'var(--s-accent)', textDecoration: 'underline', textUnderlineOffset: 4 }}>
+          Send another message
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <style>{`.pc-field::placeholder { color: var(--s-text); opacity: 0.45 } .pc-field:focus { border-color: var(--s-accent) !important }`}</style>
+      <input className="pc-field" style={fieldStyle} name="name" type="text" required maxLength={100} placeholder="Your name" aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="pc-field" style={fieldStyle} name="email" type="email" required maxLength={200} placeholder="you@example.com" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <textarea className="pc-field" style={{ ...fieldStyle, resize: 'none' }} name="message" required maxLength={5000} rows={4} placeholder="What would you like to say?" aria-label="Message" value={message} onChange={(e) => setMessage(e.target.value)} />
+      <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
+        <input name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      </div>
+      {error && (
+        <p style={{ margin: 0, color: '#ffb4a8' }}>
+          {error}
+          {offerEmail && (
+            <>
+              {' '}
+              <a href={CONTACT.email.href} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                {CONTACT.email.value}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={status === 'sending'}
+        style={{ cursor: status === 'sending' ? 'wait' : 'pointer', height: 48, borderRadius: 999, border: 0, background: 'var(--s-accent)', color: '#2a1a0c', font: 'inherit', fontSize: 15, letterSpacing: 0.4, opacity: status === 'sending' ? 0.6 : 1, boxShadow: '0 8px 24px rgba(0,0,0,0.22)' }}
+      >
+        {status === 'sending' ? 'Sending…' : 'Send message'}
+      </button>
+    </form>
+  );
+}
+
+const SOCIALS = [
+  { item: CONTACT.email, Icon: Mail },
+  { item: CONTACT.linkedin, Icon: FaLinkedinIn },
+  { item: CONTACT.github, Icon: FaGithub },
+] as const;
+
+export function ContactCard({ narrow }: { narrow: boolean }) {
+  return (
+    <Card narrow={narrow} tall Icon={Mail} kicker="Get in touch" title="Contact" summary="Email, LinkedIn, GitHub, or send a message">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {SOCIALS.map(({ item, Icon }) => (
+          <a
+            key={item.label}
+            href={item.href}
+            target={item.href.startsWith('http') ? '_blank' : undefined}
+            rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            style={{ ...itemBox, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}
+          >
+            <span aria-hidden style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, background: 'var(--s-accent)', color: '#2a1a0c' }}>
+              <Icon size={18} />
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', ...chipLabel, color: 'var(--s-accent)' }}>{item.label}</span>
+              <span style={{ display: 'block', overflowWrap: 'anywhere' }}>{item.value}</span>
+            </span>
+            <ExternalLink aria-hidden size={16} style={{ flexShrink: 0, opacity: 0.55 }} />
+          </a>
+        ))}
+      </div>
+      <div style={{ ...chipLabel, opacity: 0.6, margin: '20px 0 10px' }}>Or send a message</div>
+      <MessageForm />
     </Card>
   );
 }

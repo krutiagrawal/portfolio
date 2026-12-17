@@ -1,11 +1,8 @@
 import { DoubleRule } from './DoubleRule';
 import { ContactForm } from './ContactForm';
+import { CONTACT } from '@/data/profile';
 
-const LINKS = [
-  { label: 'Email', value: 'krutia85@gmail.com', href: 'mailto:krutia85@gmail.com' },
-  { label: 'LinkedIn', value: 'linkedin.com/in/krutiagr', href: 'https://linkedin.com/in/krutiagr' },
-  { label: 'GitHub', value: 'github.com/krutiagrawal', href: 'https://github.com/krutiagrawal' },
-];
+const LINKS = [CONTACT.email, CONTACT.linkedin, CONTACT.github];
 
 export function Footer() {
   return (
@@ -34,7 +31,7 @@ export function Footer() {
                 <span className="font-rajdhani text-xs font-semibold uppercase tracking-[0.3em] text-brown/70 dark:text-beige/70">
                   {l.label}
                 </span>
-                <span className="mt-1 font-serif text-sm text-brown transition-colors duration-300 group-hover:text-rust dark:text-beige dark:group-hover:text-rust">
+                <span className="mt-1 font-serif text-sm text-brown transition-colors duration-300 [overflow-wrap:anywhere] group-hover:text-rust dark:text-beige dark:group-hover:text-rust">
                   {l.value}
                 </span>
               </a>

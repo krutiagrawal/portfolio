@@ -22,6 +22,13 @@ export type SkillCluster = {
   items: string[];
 };
 
+/** Where to reach me. `value` is the text shown; `href` is where it goes. */
+export const CONTACT = {
+  email: { label: 'Email', value: 'krutia85@gmail.com', href: 'mailto:krutia85@gmail.com' },
+  linkedin: { label: 'LinkedIn', value: 'linkedin.com/in/kruti-agrawal', href: 'https://www.linkedin.com/in/kruti-agrawal' },
+  github: { label: 'GitHub', value: 'github.com/krutiagrawal', href: 'https://github.com/krutiagrawal' },
+} as const;
+
 // Spine colours of the degree books on the bookshelf, in the same order as EDUCATION (the card reuses them).
 export const EDUCATION_COLORS = ['#7a2e2e', '#2f5d7c', '#2f6b4f'];
 
@@ -83,57 +90,13 @@ export const EXPERIENCE: Job[] = [
 ];
 
 export const SKILL_CLUSTERS: SkillCluster[] = [
+  { label: 'Languages', items: ['Python', 'TypeScript', 'JavaScript', 'Go', 'SQL'] },
   {
-    label: 'Languages & Founda­tions',
-    items: [
-      'Python',
-      'JavaScript',
-      'Go',
-      'SQL',
-      'NoSQL',
-      'HTML',
-      'CSS',
-      'Git',
-      'Data Structures & Algorithms',
-    ],
+    label: 'GenAI & LLMs',
+    items: ['LLM', 'Gen AI', 'RAG', 'Embedding Models', 'Vector Databases', 'HuggingFace', 'Transformers', 'Ollama', 'Elasticsearch'],
   },
-  {
-    label: 'Machine Learning',
-    items: [
-      'Algorithms',
-      'Feature Engineering',
-      'Hyperparameter Tuning',
-      'Model Optimization',
-      'Gen AI',
-      'RAG',
-      'LLM',
-    ],
-  },
-  {
-    label: 'Deep Learning, NLP & Vision',
-    items: [
-      'TensorFlow',
-      'Keras',
-      'PyTorch',
-      'CNNs',
-      'RNNs',
-      'Transformers',
-      'NLTK',
-      'spaCy',
-      'HuggingFace',
-      'OpenCV',
-    ],
-  },
-  {
-    label: 'Data & Visual­ization',
-    items: ['Pandas', 'NumPy', 'Scikit-learn', 'Embedding Models', 'Vector Databases', 'Matplotlib', 'Seaborn', 'Plotly'],
-  },
-  {
-    label: 'Deploy­ment & Cloud',
-    items: ['Streamlit', 'Flask', 'FastAPI', 'AWS', 'GCP', 'Azure', 'Docker', 'Kubernetes', 'CI/CD Pipelines'],
-  },
-  {
-    label: 'Design & CMS',
-    items: ['Adobe XD', 'Figma', 'WordPress', 'Odoo', 'Shopify', 'Wix'],
-  },
+  { label: 'ML & Vision', items: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'OpenCV', 'Feature Engineering'] },
+  { label: 'Data', items: ['Pandas', 'NumPy', 'PostgreSQL', 'MongoDB'] },
+  { label: 'Web & Backend', items: ['React', 'Next.js', 'React Native', 'FastAPI', 'Flask', 'Node.js', 'Playwright'] },
+  { label: 'Cloud & DevOps', items: ['AWS', 'Docker', 'CI/CD', 'Git'] },
 ];
